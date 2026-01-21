@@ -1,0 +1,54 @@
+html {
+    word-wrap: anywhere;
+}
+
+.hero-foot {
+    padding: 8px;
+}
+
+.navbar .container {
+    display: flex;
+    align-content: center;
+    justify-content: center;
+}
+
+.navbar .container .navbar-item {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.navbar .container .navbar-menu {
+    flex-grow: initial;
+    flex-shrink: initial;
+}
+
+.flash {
+    animation:flashes-animation 5s 1;
+    -webkit-animation:flashes-animation 5s 1;
+    animation-fill-mode: forwards;
+    animation-delay:3s;
+    -webkit-animation-delay:1s;
+    -webkit-animation-fill-mode: forwards;
+}
+
+@-webkit-keyframes flashes-animation {
+    0%   {opacity: 1;position: inherit;}
+    50% {opacity: 1;position: inherit;}
+    90% {opacity: 0;position: inherit;}
+    100% {opacity: 0;position: absolute}
+}
+
+.scrollable-list {
+    max-height: 55vh;
+}
+
+.liste-membre-item {
+    color: black;
+    font-weight: bold;
+    border-radius: 20px;
+    padding: 2px;
+}
+
+.icon-container {
+    color: inherit;
+}
