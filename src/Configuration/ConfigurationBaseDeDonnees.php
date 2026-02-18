@@ -5,11 +5,11 @@ namespace App\Noodle\Configuration;
 class ConfigurationBaseDeDonnees {
 
     static private array $configurationBaseDeDonnees = array(
-        'nomHote' => 'A completer',
-        'nomBaseDeDonnees' => 'A completer',
-        'port' => 'A completer',
-        'login' => 'A completer',
-        'motDePasse' => 'A completer'
+        'nomHote' => 'webinfo.iutmontp.univ-montp2.fr',
+        'nomBaseDeDonnees' => 'SAE4A_Q1B',
+        'port' => '3316',
+        'login' => 'guibalf',
+        'motDePasse' => 'depinfo'
     );
 
     static public function getLogin() : string {
