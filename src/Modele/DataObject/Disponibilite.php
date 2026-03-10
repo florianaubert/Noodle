@@ -2,67 +2,56 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Disponibilite
+use DateTime;
+
+class   Disponibilite
 {
     public function __construct(
-        private Utilisateur $participant,
-        private ?string     $typeDisponibilite = null
+        private ?Utilisateur $utilisateur = null,
+        private ?Sondage     $sondage = null,
+        private ?DateTime    $dateEtHoraire = null,
+        private ?string      $type = null
     )
     {
     }
 
-    public function getParticipant(): Utilisateur
+    public function getUtilisateur(): ?Utilisateur
     {
-        return $this->participant;
+        return $this->utilisateur;
     }
 
-    public function setParticipant(Utilisateur $participant): void
+    public function setUtilisateur(?Utilisateur $utilisateur): void
     {
-        $this->participant = $participant;
+        $this->utilisateur = $utilisateur;
     }
 
-    public function getTypeDisponibilite(): ?string
+    public function getSondage(): ?Sondage
     {
-        return $this->typeDisponibilite;
+        return $this->sondage;
     }
 
-    public function setTypeDisponibilite(?string $typeDisponibilite): void
+    public function setSondage(?Sondage $sondage): void
     {
-        $this->typeDisponibilite = $typeDisponibilite;
+        $this->sondage = $sondage;
     }
 
-    public static function construireDisponibilitesDepuisListe(?array $liste)
+    public function getDateEtHoraire(): ?DateTime
     {
-        $disponibilites = [];
-        foreach ($liste as $disponibilite) {
-            $disponibilites[] = new Disponibilite(
-                participant: new Utilisateur(
-                    login: $disponibilite["loginParticipant"],
-                    nom: $disponibilite["nomParticipant"],
-                    prenom: $disponibilite["prenomParticpant"],
-                ),
-                typeDisponibilite: $disponibilite["type"]
-            );
-        }
-        return $disponibilites;
+        return $this->dateEtHoraire;
     }
 
-    /**
-     * @param Disponibilite[] $disponibilites
-     * @return string
-     */
-    public static function formatJsonListeDisponibilites(array $disponibilites) : string
+    public function setDateEtHoraire(?DateTime $dateEtHoraire): void
     {
-        $disponibilitesToJson = [];
-        foreach ($disponibilites as $disponibilite) {
-            $disponibilitesToJson[] = [
-                "loginParticipant" => $disponibilite->getParticipant()->getLogin(),
-                "nomParticipant" => $disponibilite->getParticipant()->getNom(),
-                "prenomParticpant" => $disponibilite->getParticipant()->getPrenom(),
-                "type" => $disponibilite->getTypeDisponibilite(),
-            ];
-        };
-        return json_encode($disponibilitesToJson);
+        $this->dateEtHoraire = $dateEtHoraire;
     }
 
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function setType(?string $type): void
+    {
+        $this->type = $type;
+    }
 }

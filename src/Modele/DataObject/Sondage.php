@@ -15,9 +15,7 @@ class Sondage
         private ?int         $dureeMinutesEvenement = null,
         private ?int         $minimumParticipants = null,
         private ?bool        $organiserAuPlusTot = null,
-        private ?bool        $eviterWeekEnd = null,
-        private ?array       $invitations = [],
-        private ?array       $creneaux = [],
+        private ?bool        $eviterWeekEnd = null
     ){}
 
     public function getId(): int
@@ -109,63 +107,7 @@ class Sondage
         $this->eviterWeekEnd = $eviterWeekEnd;
     }
 
-    /**
-     * @return Invitation[]|null
-     */
-    public function getInvitations(): ?array
-    {
-        return $this->invitations;
-    }
-
-    /**
-     * @param Invitation[]|null $invitations
-     * @return void
-     */
-    public function setInvitations(?array $invitations): void
-    {
-        $this->invitations = $invitations;
-    }
-
-    /**
-     * @return Creneau[]|null
-     */
-    public function getCreneaux(): ?array
-    {
-        return $this->creneaux;
-    }
-
-    /**
-     * @param Creneau[]|null $creneaux
-     * @return void
-     */
-    public function setCreneaux(?array $creneaux): void
-    {
-        $this->creneaux = $creneaux;
-    }
-
     public function estProprietaire($login): bool {
         return $this->proprietaire->getLogin() === $login;
-    }
-
-    public function getInvitationUtilisateur($login): ?Invitation {
-        foreach ($this->invitations as $invitation) {
-            if ($invitation->getMembre()->getLogin() === $login) {
-                return $invitation;
-            }
-        }
-        return null;
-    }
-
-    public function estInvite($login): bool {
-        return $this->getInvitationUtilisateur($login) !== null;
-    }
-
-    public function estAdministrateur($login): bool {
-        $invitation = $this->getInvitationUtilisateur($login);
-        return $invitation !== null && $invitation->estAdministrateur();
-    }
-
-    public function getNombreInvites() : int {
-        return count($this->invitations);
     }
 }
