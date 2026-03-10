@@ -44,8 +44,7 @@ class SondageRepository
                 nom: $premiereLigne['nomProprietaire'],
                 prenom: $premiereLigne['prenomProprietaire'],
                 email: $premiereLigne['emailProprietaire'],
-                mdpHache: $premiereLigne['mdpHacheProprietaire'],
-                mdp: $premiereLigne['mdpProprietaire']
+                mdpHache: $premiereLigne['mdpHacheProprietaire']
             ),
             titre: $premiereLigne['titreSondage'],
             dureeMinutesEvenement: $premiereLigne['dureeMinutesEvenement'],
