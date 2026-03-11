@@ -3,6 +3,7 @@
 namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\DataObject\Invitation;
@@ -11,7 +12,7 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 use DateTime;
 use PDO;
 
-class SondageRepository
+class SondageRepository extends AbstractRepository
 {
     private function recupererPar($critere, $valeur) : ?Sondage
     {
@@ -38,11 +39,6 @@ class SondageRepository
             organiserAuPlusTot: $data['organiserAuPlusTot'],
             eviterWeekEnd: $data['eviterWeekEnd']
         );
-    }
-
-    public function recuperer($id) : ?Sondage
-    {
-       return $this->recupererPar("idSondage", $id);
     }
 
     public function recupererParCodeSecret($code) : ?Sondage
@@ -87,36 +83,6 @@ class SondageRepository
         return $sondages;
     }
 
-    public function mettreAJour(Sondage $sondage): void
-    {
-        $map = [
-            "idSondage" => $sondage->getId(),
-            "dateCreationSondage" => $sondage->getDateCreationSondage()->format('Y-m-d H:i:s'),
-            "codeSecretSondage" => $sondage->getCodeSecret(),
-            "titreSondage" => $sondage->getTitre(),
-            "dureeMinutesEvenement" => $sondage->getDureeMinutesEvenement(),
-            "minimumParticipants" => $sondage->getMinimumParticipants(),
-            "organiserAuPlusTot" => $sondage->organiserAuPlusTot() ? 1 : 0,
-            "eviterWeekEnd" => $sondage->eviterWeekEnd() ? 1 : 0
-        ];
-        $nomsColonnes = array_keys($map);
-        $setArray = array_map(function ($nomcolonne) {
-            return "$nomcolonne=:$nomcolonne";
-        }, $nomsColonnes);
-        $setString = join(', ', $setArray);
-        $sql = "UPDATE Sondage SET $setString WHERE idSondage=:idSondage";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
-        $pdoStatement->execute($map);
-    }
-
-    public function supprimer(int $id): bool
-    {
-        $sql = "DELETE FROM Sondage WHERE idSondage=:idSondage";
-        $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
-        $pdoStatement->execute(['idSondage' => $id]);
-        return ($pdoStatement->rowCount() > 0);
-    }
-
     public function getNextId() : int
     {
         $query = ConnexionBaseDeDonnees::getPdo()->query("SELECT MAX(idSondage) FROM Sondage");
@@ -139,5 +105,62 @@ class SondageRepository
         if(ConnexionUtilisateur::estConnecte()) {
             echo "To-DO unlog";
         }
+    }
+
+    protected function getNomTable(): string
+    {
+        return 'Sondage';
+    }
+
+    protected function getNomClePrimaire(): array
+    {
+        return ['idSondage'];
+    }
+
+    protected function getNomsColonnes(): array
+    {
+        return [
+            'idSondage',
+            'dateCreationSondage',
+            'codeSecretSondage',
+            'titreSondage',
+            'dureeMinutesEvenement',
+            'minimumParticipants',
+            'organiserAuPlusTot',
+            'eviterWeekEnd',
+            'loginProprietaire'
+        ];
+    }
+
+    protected function formatTableauSQL(AbstractDataObject $objet): array
+    {
+        return [
+            'idSondageTag' =>  $objet->getId(),
+            'dateCreationSondageTag' => $objet->getDateCreationSondage(),
+            'codeSecretSondageTag' => $objet->getCodeSecret(),
+            'titreSondageTag' => $objet->getTitre(),
+            'dureeMinutesEvenement' => $objet->getDureeMinutesEvenement(),
+            'minimumParticipants' => $objet->getMinimumParticipants(),
+            'organiserAuPlusTot' => $objet->organiserAuPlusTot(),
+            'eviterWeekEnd' => $objet->eviterWeekEnd(),
+            'loginProprietaire' => $objet->getProprietaire()
+        ];
+    }
+
+    protected function construireDepuisTableauSQL(array $objetFormatTableau): AbstractDataObject
+    {
+        return new Sondage(
+            id: $objetFormatTableau['idSondage'],
+            dateCreationSondage: new DateTime($objetFormatTableau['dateCreationSondage']),
+            codeSecret: $objetFormatTableau['codeSecretSondage'],
+            proprietaire: new Utilisateur(
+                login: $objetFormatTableau['loginProprietaire']
+            ),
+            titre: $objetFormatTableau['titreSondage'],
+            dureeMinutesEvenement: $objetFormatTableau['dureeMinutesEvenement'],
+            minimumParticipants: $objetFormatTableau['minimumParticipants'],
+            organiserAuPlusTot: (bool)$objetFormatTableau['organiserAuPlusTot'],
+            eviterWeekEnd: (bool)$objetFormatTableau['eviterWeekEnd']
+        );
     }
 }

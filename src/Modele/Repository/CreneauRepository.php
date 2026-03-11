@@ -11,7 +11,7 @@ use DateTime;
 use PDO;
 use PDOException;
 
-class CreneauRepository
+class CreneauRepository extends AbstractRepository
 {
     public function ajouter(Creneau $creneau): bool
     {

@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
 
-class Sondage
+class Sondage extends AbstractDataObject
 {
     public function __construct(
         private int          $id,

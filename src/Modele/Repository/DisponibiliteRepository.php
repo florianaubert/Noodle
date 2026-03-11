@@ -8,7 +8,7 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 use DateTime;
 use PDO;
 
-class DisponibiliteRepository
+class DisponibiliteRepository extends AbstractRepository
 {
     /**
      * @return Disponibilite[]

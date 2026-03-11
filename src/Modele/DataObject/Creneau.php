@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
 
-class Creneau
+class Creneau extends AbstractDataObject
 {
     public function __construct(
         private DateTime $dateEtHoraire,

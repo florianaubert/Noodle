@@ -7,7 +7,7 @@ use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use PDO;
 
-class InvitationRepository
+class InvitationRepository extends AbstractRepository
 {
     /**
      * @return Invitation[]

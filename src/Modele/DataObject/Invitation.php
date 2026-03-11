@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Invitation
+class Invitation extends AbstractDataObject
 {
     public function __construct(
         private ?Utilisateur $utilisateur = null,
