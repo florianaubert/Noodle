@@ -10,22 +10,18 @@ class UtilisateurRepository
 
     public function recuperer($login) : ?Utilisateur {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
-            "SELECT DISTINCT 
-                        loginProprietaire, nomProprietaire, prenomProprietaire, emailProprietaire, mdpHacheProprietaire, mdpProprietaire
-                        FROM app_db
-                        WHERE loginProprietaire = :loginProprietaire");
-        $pdoStatement->execute(['loginProprietaire' => $login]);
+            "SELECT * FROM utilisateur WHERE loginUtilisateur = :loginUtilisateur");
+        $pdoStatement->execute(['loginUtilisateur' => $login]);
         $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
         if(!$data) {
             return null;
         }
         return new Utilisateur(
-            login: $data["loginProprietaire"],
-            nom: $data["nomProprietaire"],
-            prenom: $data["prenomProprietaire"],
-            email: $data["emailProprietaire"],
-            mdpHache: $data["mdpHacheProprietaire"],
-            mdp: $data["mdpProprietaire"]
+            login: $data["loginUtilisateur"],
+            nom: $data["nomUtilisateur"],
+            prenom: $data["prenomUtilisateur"],
+            email: $data["emailUtilisateur"],
+            mdpHache: $data["mdpHacheUtilisateur"]
         );
     }
 
@@ -35,9 +31,9 @@ class UtilisateurRepository
     public function recupererParEmail($email) : array {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->query(
             "SELECT DISTINCT 
-                        loginProprietaire, nomProprietaire, prenomProprietaire, mdpProprietaire
-                        FROM app_db
-                        WHERE emailProprietaire = '$email'");
+                        loginUtilisateur, nomUtilisateur, prenomUtilisateur, mdpUtilisateur
+                        FROM utilisateur
+                        WHERE emailUtilisateur = '$email'");
         $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
         if(!$data) {
             return [];
@@ -45,10 +41,9 @@ class UtilisateurRepository
         $utilisateurs = [];
         foreach ($data as $utilisateur) {
             $utilisateurs[] = new Utilisateur(
-                login: $utilisateur["loginProprietaire"],
-                nom: $utilisateur["nomProprietaire"],
-                prenom: $utilisateur["prenomProprietaire"],
-                mdp: $utilisateur["mdpProprietaire"]
+                login: $utilisateur["loginUtilisateur"],
+                nom: $utilisateur["nomUtilisateur"],
+                prenom: $utilisateur["prenomUtilisateur"]
             );
         }
         return $utilisateurs;
@@ -60,9 +55,9 @@ class UtilisateurRepository
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
             "SELECT DISTINCT 
-                        loginProprietaire, nomProprietaire, prenomProprietaire
-                        FROM app_db
-                        ORDER BY prenomProprietaire, nomProprietaire");
+                        loginUtilisateur, nomUtilisateur, prenomUtilisateur
+                        FROM utilisateur
+                        ORDER BY prenomUtilisateur, nomUtilisateur");
         $pdoStatement->execute();
         $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
         if(!$data) {
@@ -71,9 +66,9 @@ class UtilisateurRepository
         $utilisateurs = [];
         foreach ($data as $utilisateur) {
             $utilisateurs[] = new Utilisateur(
-                login: $utilisateur["loginProprietaire"],
-                nom: $utilisateur["nomProprietaire"],
-                prenom: $utilisateur["prenomProprietaire"]
+                login: $utilisateur["loginUtilisateur"],
+                nom: $utilisateur["nomUtilisateur"],
+                prenom: $utilisateur["prenomUtilisateur"]
             );
         }
         return $utilisateurs;
@@ -82,12 +77,11 @@ class UtilisateurRepository
     public function mettreAJour(Utilisateur $utilisateur): void
     {
         $map = [
-            "loginProprietaire" => $utilisateur->getLogin(),
-            "nomProprietaire" => $utilisateur->getNom(),
-            "prenomProprietaire" => $utilisateur->getPrenom(),
-            "emailProprietaire" => $utilisateur->getEmail(),
-            "mdpHacheProprietaire" => $utilisateur->getMdpHache(),
-            "mdpProprietaire" => $utilisateur->getMdp()
+            "loginUtilisateur" => $utilisateur->getLogin(),
+            "nomUtilisateur" => $utilisateur->getNom(),
+            "prenomUtilisateur" => $utilisateur->getPrenom(),
+            "emailUtilisateur" => $utilisateur->getEmail(),
+            "mdpHacheUtilisateur" => $utilisateur->getMdpHache(),
         ];
 
         $nomsColonnes = array_keys($map);
@@ -95,16 +89,16 @@ class UtilisateurRepository
             return "$nomcolonne=:$nomcolonne";
         }, $nomsColonnes);
         $setString = join(', ', $setArray);
-        $sql = "UPDATE app_db SET $setString WHERE loginProprietaire=:loginProprietaire";
+        $sql = "UPDATE utilisateur SET $setString WHERE loginUtilisateur=:loginUtilisateur";
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
         $pdoStatement->execute($map);
     }
 
     public function supprimer(string $login): bool
     {
-        $sql = "DELETE FROM app_db WHERE loginProprietaire=:loginProprietaire";
+        $sql = "DELETE FROM utilisateur WHERE loginUtilisateur=:loginUtilisateur";
         $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
-        $pdoStatement->execute(['loginProprietaire' => $login]);
+        $pdoStatement->execute(['loginUtilisateur' => $login]);
         if (!($pdoStatement->rowCount() > 0)) {
             return false;
         }

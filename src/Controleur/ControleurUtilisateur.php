@@ -69,8 +69,7 @@ class ControleurUtilisateur extends ControleurGenerique
                 nom: $_REQUEST["nom"],
                 prenom: $_REQUEST["prenom"],
                 email: $_REQUEST["email"],
-                mdpHache: MotDePasse::hacher($_REQUEST["mdp"]),
-                mdp: $_REQUEST["mdp"]
+                mdpHache: MotDePasse::hacher($_REQUEST["mdp"])
             );
 
             $sondageRepository = new SondageRepository();
