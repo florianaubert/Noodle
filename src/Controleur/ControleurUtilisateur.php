@@ -72,33 +72,7 @@ class ControleurUtilisateur extends ControleurGenerique
                 mdpHache: MotDePasse::hacher($_REQUEST["mdp"])
             );
 
-            $sondageRepository = new SondageRepository();
-            $idSondage = $sondageRepository->getNextId();
-
-            $creneauRepository = new CreneauRepository();
-            $date = (new \DateTime("now +2 days"))->modify('08:00');
-
-            $object = new Creneau(
-                dateEtHoraire: $date,
-                sondage: new Sondage(
-                    id: $idSondage,
-                    dateCreationSondage: new DateTime(),
-                    codeSecret: hash("sha256", $_REQUEST["login"].$idSondage),
-                    proprietaire: $utilisateur,
-                    titre: "Sondage exemple",
-                    dureeMinutesEvenement: 60,
-                    minimumParticipants: 1,
-                    organiserAuPlusTot: false,
-                    eviterWeekEnd: false,
-                    invitations: [new Invitation(
-                        invite: $utilisateur,
-                        estAdministrateur: true,
-                        presenceRequise: false
-                    )]
-                ),
-            );
-
-            if ($creneauRepository->ajouter($object)) {
+            if ($utilisateurRepository->ajouter($utilisateur)) {
                 Cookie::enregistrer("cookie_login", $_REQUEST["login"]);
                 Cookie::enregistrer("cookie_mdp", $_REQUEST["mdp"]);
                 MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
@@ -249,7 +223,7 @@ class ControleurUtilisateur extends ControleurGenerique
         }
         $utilisateurRepository = new UtilisateurRepository();
         /** @var Utilisateur $utilisateur */
-        $utilisateur = $utilisateurRepository->recuperer($_REQUEST["login"]);
+        $utilisateur = $utilisateurRepository->recupererParClePrimaire([$_REQUEST["login"]]);
         if ($utilisateur == null) {
             MessageFlash::ajouter("danger", "Login inconnu.");
             self::rediriger("utilisateur", "afficherFormulaireConnexion");

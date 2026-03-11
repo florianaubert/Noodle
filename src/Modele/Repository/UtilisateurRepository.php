@@ -2,29 +2,12 @@
 
 namespace App\Noodle\Modele\Repository;
 
+use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use PDO;
 
-class UtilisateurRepository
+class UtilisateurRepository extends AbstractRepository
 {
-
-    public function recuperer($login) : ?Utilisateur {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
-            "SELECT * FROM utilisateur WHERE loginUtilisateur = :loginUtilisateur");
-        $pdoStatement->execute(['loginUtilisateur' => $login]);
-        $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
-        if(!$data) {
-            return null;
-        }
-        return new Utilisateur(
-            login: $data["loginUtilisateur"],
-            nom: $data["nomUtilisateur"],
-            prenom: $data["prenomUtilisateur"],
-            email: $data["emailUtilisateur"],
-            mdpHache: $data["mdpHacheUtilisateur"]
-        );
-    }
-
     /**
      * @return Utilisateur[]
      */
@@ -74,26 +57,6 @@ class UtilisateurRepository
         return $utilisateurs;
     }
 
-    public function mettreAJour(Utilisateur $utilisateur): void
-    {
-        $map = [
-            "loginUtilisateur" => $utilisateur->getLogin(),
-            "nomUtilisateur" => $utilisateur->getNom(),
-            "prenomUtilisateur" => $utilisateur->getPrenom(),
-            "emailUtilisateur" => $utilisateur->getEmail(),
-            "mdpHacheUtilisateur" => $utilisateur->getMdpHache(),
-        ];
-
-        $nomsColonnes = array_keys($map);
-        $setArray = array_map(function ($nomcolonne) {
-            return "$nomcolonne=:$nomcolonne";
-        }, $nomsColonnes);
-        $setString = join(', ', $setArray);
-        $sql = "UPDATE utilisateur SET $setString WHERE loginUtilisateur=:loginUtilisateur";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
-        $pdoStatement->execute($map);
-    }
-
     public function supprimer(string $login): bool
     {
         $sql = "DELETE FROM utilisateur WHERE loginUtilisateur=:loginUtilisateur";
@@ -103,5 +66,41 @@ class UtilisateurRepository
             return false;
         }
         return true;
+    }
+
+    protected function getNomTable(): string
+    {
+        return 'utilisateur';
+    }
+
+    protected function getNomClePrimaire(): array
+    {
+        return ['loginUtilisateur'];
+    }
+
+    protected function getNomsColonnes(): array
+    {
+        return ['loginUtilisateur','nomUtilisateur','prenomUtilisateur','emailUtilisateur','mdpHacheUtilisateur'];
+    }
+
+    protected function formatTableauSQL(AbstractDataObject $objet): array
+    {
+        return [
+            'loginUtilisateurTag' => $objet->getLogin(),
+            'nomUtilisateurTag' => $objet->getNom(),
+            'prenomUtilisateurTag' => $objet->getPrenom(),
+            'emailUtilisateurTag' => $objet->getEmail(),
+            'mdpHacheUtilisateurTag' => $objet->getMdpHache()
+        ];
+    }
+
+    protected function construireDepuisTableauSQL(array $objetFormatTableau): AbstractDataObject
+    {
+        return new Utilisateur(
+            $objetFormatTableau['loginUtilisateur'],
+            $objetFormatTableau['nomUtilisateur'],
+            $objetFormatTableau['prenomUtilisateur'],
+            $objetFormatTableau['emailUtilisateur'],
+            $objetFormatTableau['mdpHacheUtilisateur']);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Utilisateur
+class Utilisateur extends AbstractDataObject
 {
     public function __construct(
         private string  $login,

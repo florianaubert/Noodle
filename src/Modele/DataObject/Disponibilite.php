@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
 
-class   Disponibilite
+class   Disponibilite extends AbstractDataObject
 {
     public function __construct(
         private ?Utilisateur $utilisateur = null,
