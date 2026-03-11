@@ -142,22 +142,10 @@ class ControleurUtilisateur extends ControleurGenerique
 
             if(self::issetAndNotNull(["mdp", "mdp2"])) {
                 $utilisateur->setMdpHache(MotDePasse::hacher($_REQUEST["mdp"]));
-                $utilisateur->setMdp($_REQUEST["mdp"]);
                 Cookie::enregistrer("cookie_mdp", $_REQUEST["mdp"]);
             }
 
             $repository->mettreAJour($utilisateur);
-
-            $sondagesRepository = new SondageRepository();
-            foreach ($sondagesRepository->recupererSondagesUtilisateur($login) as $sondage) {
-                foreach($sondage->getInvitations() as $invitation) {
-                    if($invitation->getMembre()->getLogin() === $login) {
-                        $invitation->setMembre($utilisateur);
-                        break;
-                    }
-                }
-                $sondagesRepository->mettreAJour($sondage);
-            }
 
             MessageFlash::ajouter("success", "L'utilisateur a bien été modifié !");
             self::rediriger("utilisateur", "afficherDetail");
@@ -177,20 +165,6 @@ class ControleurUtilisateur extends ControleurGenerique
             self::rediriger("utilisateur", "afficherDetail");
         }
         $login = $_REQUEST["login"];
-
-        $sondageRepository = new SondageRepository();
-        foreach ($sondageRepository->recupererSondagesUtilisateur($login) as $sondage) {
-            $invitations = array_filter($sondage->getInvitations(), function ($i) use ($login) {return $i->getMembre()->getLogin() !== $login;});
-            $sondage->setInvitations($invitations);
-            $sondageRepository->mettreAJour($sondage);
-        }
-
-        $creneauxRepository = new CreneauRepository();
-        foreach ($creneauxRepository->recupererCreneauxOuParticipeUtilisateur($login) as $creneau) {
-            $disponibilites = array_filter($creneau->getDisponibilites(), function ($d) use ($login) {return $d->getParticipant()->getLogin() !== $login;});
-            $creneau->setDisponibilites($disponibilites);
-            $creneauxRepository->mettreAJour($creneau);
-        }
 
         $repository = new UtilisateurRepository();
         $repository->supprimer($login);
