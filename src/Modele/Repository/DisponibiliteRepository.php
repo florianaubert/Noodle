@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Modele\Repository;
 
+use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
@@ -25,7 +26,7 @@ class DisponibiliteRepository extends AbstractRepository
         }
         $disponibilites = [];
         foreach ($data as $row) {
-            $disponibilites[] = self::construireDepuisLigne($row);
+            $disponibilites[] = $this->construireDepuisTableauSQL($row);
         }
         return $disponibilites;
     }
@@ -45,75 +46,63 @@ class DisponibiliteRepository extends AbstractRepository
         }
         $disponibilites = [];
         foreach ($data as $row) {
-            $disponibilites[] = self::construireDepuisLigne($row);
+            $disponibilites[] = $this->construireDepuisTableauSQL($row);
         }
         return $disponibilites;
     }
 
-    public function recuperer(string $loginUtilisateur, int $idSondage, string $dateEtHoraire): ?Disponibilite
+    /**
+     * @return Disponibilite[]
+     */
+    public function recupererParCreneau(int $idSondage, string $dateEtHoraire): array
     {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
             "SELECT * FROM etreDisponible 
-             WHERE loginUtilisateur = :loginUtilisateur 
-             AND idSondage = :idSondage 
+             WHERE idSondage = :idSondage 
              AND dateEtHoraire = :dateEtHoraire"
         );
         $pdoStatement->execute([
-            'loginUtilisateur' => $loginUtilisateur,
             'idSondage' => $idSondage,
             'dateEtHoraire' => $dateEtHoraire
         ]);
-        $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
+        $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
         if (!$data) {
-            return null;
+            return [];
         }
-        return self::construireDepuisLigne($data);
+        $disponibilites = [];
+        foreach ($data as $row) {
+            $disponibilites[] = $this->construireDepuisTableauSQL($row);
+        }
+        return $disponibilites;
     }
 
-    public function ajouter(Disponibilite $disponibilite): void
+    protected function getNomTable(): string
     {
-        $sql = "INSERT INTO etreDisponible (loginUtilisateur, idSondage, dateEtHoraire, type) 
-                VALUES (:loginUtilisateur, :idSondage, :dateEtHoraire, :type)";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
-        $pdoStatement->execute([
-            'loginUtilisateur' => $disponibilite->getUtilisateur()->getLogin(),
-            'idSondage' => $disponibilite->getSondage()->getId(),
-            'dateEtHoraire' => $disponibilite->getDateEtHoraire()->format('Y-m-d H:i:s'),
-            'type' => $disponibilite->getType()
-        ]);
+        return 'etreDisponible';
     }
 
-    public function mettreAJour(Disponibilite $disponibilite): void
+    protected function getNomClePrimaire(): array
     {
-        $sql = "UPDATE etreDisponible SET type = :type 
-                WHERE loginUtilisateur = :loginUtilisateur 
-                AND idSondage = :idSondage 
-                AND dateEtHoraire = :dateEtHoraire";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
-        $pdoStatement->execute([
-            'type' => $disponibilite->getType(),
-            'loginUtilisateur' => $disponibilite->getUtilisateur()->getLogin(),
-            'idSondage' => $disponibilite->getSondage()->getId(),
-            'dateEtHoraire' => $disponibilite->getDateEtHoraire()->format('Y-m-d H:i:s')
-        ]);
+        return ['loginUtilisateur', 'idSondage', 'dateEtHoraire'];
     }
 
-    public function supprimer(string $loginUtilisateur, int $idSondage, string $dateEtHoraire): bool
+    protected function getNomsColonnes(): array
     {
-        $sql = "DELETE FROM etreDisponible 
-                WHERE loginUtilisateur = :loginUtilisateur 
-                AND idSondage = :idSondage 
-                AND dateEtHoraire = :dateEtHoraire";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
-        $pdoStatement->execute([
-            'loginUtilisateur' => $loginUtilisateur,
-            'idSondage' => $idSondage,
-            'dateEtHoraire' => $dateEtHoraire
-        ]);
-        return ($pdoStatement->rowCount() > 0);
+        return ['loginUtilisateur', 'idSondage', 'dateEtHoraire', 'type'];
     }
 
-    private static function construireDepuisLigne(array $row): Disponibilite
+    protected function formatTableauSQL(AbstractDataObject $objet): array
+    {
+        /** @var Disponibilite $objet */
+        return [
+            'loginUtilisateurTag' => $objet->getUtilisateur()->getLogin(),
+            'idSondageTag' => $objet->getSondage()->getId(),
+            'dateEtHoraireTag' => $objet->getDateEtHoraire()->format('Y-m-d H:i:s'),
+            'typeTag' => $objet->getType()
+        ];
+    }
+
+    protected function construireDepuisTableauSQL(array $row): Disponibilite
     {
         return new Disponibilite(
             utilisateur: new Utilisateur(login: $row['loginUtilisateur']),

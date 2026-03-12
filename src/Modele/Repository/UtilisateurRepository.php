@@ -57,16 +57,6 @@ class UtilisateurRepository extends AbstractRepository
         return $utilisateurs;
     }
 
-    public function supprimer(string $login): bool
-    {
-        $sql = "DELETE FROM utilisateur WHERE loginUtilisateur=:loginUtilisateur";
-        $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
-        $pdoStatement->execute(['loginUtilisateur' => $login]);
-        if (!($pdoStatement->rowCount() > 0)) {
-            return false;
-        }
-        return true;
-    }
 
     protected function getNomTable(): string
     {

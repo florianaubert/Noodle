@@ -21,51 +21,55 @@ $emailhtml = htmlspecialchars($utilisateur->getEmail());
                             <div class="field">
                                 <label class="label is-size-4" for="login">Nom d'utilisateur</label>
                                 <div class="control has-icons-left">
-                                    <input id="login" name="login" class="input is-large has-background-black" type="text" value="<?=$loginHTML?>" disabled>
+                                    <input id="login" name="login" class="input is-large has-background-black"
+                                        type="text" value="<?= $loginHTML ?>" disabled>
                                     <span class="icon is-left"><ion-icon name="person"></ion-icon></span>
                                 </div>
                             </div>
                             <div class="field">
                                 <label class="label is-size-4" for="email">Adresse email</label>
                                 <div class="control has-icons-left">
-                                    <input id="email" name="email" class="input is-large has-background-black" type="email" value="<?=$emailhtml?>" disabled>
+                                    <input id="email" name="email" class="input is-large has-background-black"
+                                        type="email" value="<?= $emailhtml ?>" disabled>
                                     <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                   <div class="field is-horizontal">
+                    <div class="field is-horizontal">
                         <div class="field-body">
-                        <div class="field">
-                            <label class="label is-size-4" for="prenom">Prénom</label>
-                            <div class="control has-icons-left">
-                                <input id="prenom" name="prenom" class="input is-large has-background-black" type="text" value="<?=$prenomHTML?>" disabled>
-                                <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
+                            <div class="field">
+                                <label class="label is-size-4" for="prenom">Prénom</label>
+                                <div class="control has-icons-left">
+                                    <input id="prenom" name="prenom" class="input is-large has-background-black"
+                                        type="text" value="<?= $prenomHTML ?>" disabled>
+                                    <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label is-size-4" for="nom">Nom</label>
+                                <div class="control has-icons-left">
+                                    <input id="nom" name="nom" class="input is-large has-background-black" type="text"
+                                        value="<?= $nomHTML ?>" disabled>
+                                    <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
+                                </div>
                             </div>
                         </div>
-                        <div class="field">
-                            <label class="label is-size-4" for="nom">Nom</label>
-                            <div class="control has-icons-left">
-                                <input id="nom" name="nom" class="input is-large has-background-black" type="text" value="<?=$nomHTML?>" disabled>
-                                <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
-                            </div>
-                        </div>
-                     </div>
-                   </div>
+                    </div>
                     <div class="buttons is-centered mt-5">
-                        <a class="button is-link" href="controleurFrontal.php?action=afficherFormulaireMiseAJour&controleur=utilisateur">
+                        <a class="button is-link"
+                            href="controleurFrontal.php?action=afficherFormulaireMiseAJour&controleur=utilisateur">
                             <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                             <span>Mettre à jour le compte</span>
                         </a>
-                        <a class="button is-danger" href="controleurFrontal.php?action=supprimer&controleur=utilisateur&login=<?=$loginURL?>">
+                        <a class="button is-danger"
+                            href="controleurFrontal.php?action=supprimer&controleur=utilisateur&login=<?= $loginURL ?>">
                             <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                             <span>Supprimer le compte</span>
                         </a>
                     </div>
-                 </form>
+                </form>
             </div>
         </div>
     </div>
 </div>
-
-
