@@ -43,7 +43,7 @@ use App\Noodle\Modele\DataObject\Sondage;
                     </div>
                     <div class="field">
                         <label class="checkbox is-size-4">
-                            <input type="checkbox" name="eviterWeekEnd" <?= $sondage->eviterWeekEnd() ? "checked" : "" ?>/>
+                            <input type="checkbox" name="eviterWeekEnd" <?= $sondage->eviterWeekend() ? "checked" : "" ?>/>
                             Eviter les week-ends
                         </label>
                     </div>

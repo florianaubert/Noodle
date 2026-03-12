@@ -34,7 +34,7 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                         <div>
                             <span class="icon"><ion-icon name="information-circle"></ion-icon></span>
                             <span><?= $nbPersonnesMinimum ?> personne(s)
-                                minimum<?= $sondage->organiserAuPlusTot() ? ", organiser au plus tôt" : "" ?><?= $sondage->eviterWeekEnd() ? ", éviter les week-end" : "" ?></span>
+                                minimum<?= $sondage->organiserAuPlusTot() ? ", organiser au plus tôt" : "" ?><?= $sondage->eviterWeekend() ? ", éviter les week-end" : "" ?></span>
                         </div>
                         <?php if ($meilleurCreneau) { ?>
                             <div>

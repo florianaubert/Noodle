@@ -37,7 +37,7 @@ class SondageRepository extends AbstractRepository
             dureeMinutesEvenement: $data['dureeMinutesEvenement'],
             minimumParticipants: $data['minimumParticipants'],
             organiserAuPlusTot: $data['organiserAuPlusTot'],
-            eviterWeekEnd: $data['eviterWeekend']
+            eviterWeekend: $data['eviterWeekend']
         );
     }
 
@@ -77,7 +77,7 @@ class SondageRepository extends AbstractRepository
                 dureeMinutesEvenement: $sondage['dureeMinutesEvenement'],
 				minimumParticipants: $sondage['minimumParticipants'],
 				organiserAuPlusTot: $sondage['organiserAuPlusTot'],
-				eviterWeekEnd: $sondage['eviterWeekEnd']
+				eviterWeekend: $sondage['eviterWeekend']
             );
         }
         return $sondages;
@@ -127,7 +127,7 @@ class SondageRepository extends AbstractRepository
             'dureeMinutesEvenement',
             'minimumParticipants',
             'organiserAuPlusTot',
-            'eviterWeekEnd',
+            'eviterWeekend',
             'loginProprietaire'
         ];
     }
@@ -143,7 +143,7 @@ class SondageRepository extends AbstractRepository
             'dureeMinutesEvenementTag' => $objet->getDureeMinutesEvenement(),
             'minimumParticipantsTag' => $objet->getMinimumParticipants(),
             'organiserAuPlusTotTag' => $objet->organiserAuPlusTot() ? 1 : 0,
-            'eviterWeekEndTag' => $objet->eviterWeekEnd() ? 1 : 0,
+            'eviterWeekendTag' => $objet->eviterWeekend() ? 1 : 0,
             'loginProprietaireTag' => $objet->getProprietaire()->getLogin()
         ];
     }
@@ -161,7 +161,7 @@ class SondageRepository extends AbstractRepository
             dureeMinutesEvenement: $objetFormatTableau['dureeMinutesEvenement'],
             minimumParticipants: $objetFormatTableau['minimumParticipants'],
             organiserAuPlusTot: (bool)$objetFormatTableau['organiserAuPlusTot'],
-            eviterWeekEnd: (bool)$objetFormatTableau['eviterWeekEnd']
+            eviterWeekend: (bool)$objetFormatTableau['eviterWeekend']
         );
     }
 }

@@ -209,7 +209,7 @@ class ControleurSondage extends ControleurGenerique
         $sondage->setDureeMinutesEvenement($_REQUEST["dureeMinutesEvenement"]);
         $sondage->setMinimumParticipants($_REQUEST["minimumParticipants"]);
         $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
-        $sondage->setEviterWeekEnd(isset($_REQUEST["eviterWeekEnd"]));
+        $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
         $repository->mettreAJour($sondage);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
@@ -515,9 +515,10 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité dans ce sondage.");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitation = $sondage->getInvitationUtilisateur($utilisateur->getLogin());
+        $invitationRepository = new InvitationRepository();
+        $invitation = ($invitationRepository->recupererParClePrimaire([$utilisateur->getLogin(), $sondage->getId()]));
         $invitation->setPresenceRequise($_REQUEST["presenceRequise"]);
-        $sondageRepository->mettreAJour($sondage);
+        $invitationRepository->mettreAJour($invitation);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 

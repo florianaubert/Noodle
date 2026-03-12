@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Modele\DataObject;
 
+use App\Noodle\Modele\Repository\InvitationRepository;
 use DateTime;
 
 class Sondage extends AbstractDataObject
@@ -15,7 +16,7 @@ class Sondage extends AbstractDataObject
         private ?int         $dureeMinutesEvenement = null,
         private ?int         $minimumParticipants = null,
         private ?bool        $organiserAuPlusTot = null,
-        private ?bool        $eviterWeekEnd = null
+        private ?bool        $eviterWeekend = null
     ){}
 
     public function getId(): int
@@ -97,14 +98,14 @@ class Sondage extends AbstractDataObject
         $this->organiserAuPlusTot = $organiserAuPlusTot;
     }
 
-    public function eviterWeekEnd(): ?bool
+    public function eviterWeekend(): ?bool
     {
-        return $this->eviterWeekEnd;
+        return $this->eviterWeekend;
     }
 
-    public function setEviterWeekEnd(?bool $eviterWeekEnd): void
+    public function setEviterWeekend(?bool $eviterWeekEnd): void
     {
-        $this->eviterWeekEnd = $eviterWeekEnd;
+        $this->eviterWeekend = $eviterWeekEnd;
     }
 
     public function estProprietaire(?string $login): bool {
@@ -113,12 +114,12 @@ class Sondage extends AbstractDataObject
 
     public function estAdministrateur(?string $login): bool {
         if ($this->estProprietaire($login)) return true;
-        $invitation = (new \App\Noodle\Modele\Repository\InvitationRepository())->recuperer($login, $this->id);
+        $invitation = (new InvitationRepository())->recuperer($login, $this->id);
         return $invitation && $invitation->estAdministrateur();
     }
 
     public function estInvite(?string $login): bool {
-        $invitation = (new \App\Noodle\Modele\Repository\InvitationRepository())->recuperer($login, $this->id);
+        $invitation = (new InvitationRepository())->recupererParClePrimaire([$login, $this->id]);
         return $invitation !== null;
     }
 }
