@@ -9,7 +9,7 @@ use App\Noodle\Modele\DataObject\Disponibilite;
  */
 $dateDebut = $creneau->getDateEtHoraire();
 $dateFin = (new DateTime($dateDebut->format('Y-m-d H:i')))->modify("+{$creneau->getSondage()->getDureeMinutesEvenement()} minutes");
-$typeDispo = $disponibilite != null ? $disponibilite->getTypeDisponibilite() : null;
+$typeDispo = $disponibilite != null ? $disponibilite->getType() : null;
 ?>
 
 <div class="hero-body pt-0 mt-0">

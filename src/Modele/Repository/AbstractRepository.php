@@ -70,7 +70,7 @@ abstract class AbstractRepository
      * @param array $valeurClePrimaire
      * @return void
      */
-    public function supprimerParLogin(array $valeurClePrimaire)
+    public function supprimer(array $valeurClePrimaire): void
     {
         $nomsClesPrimaires = $this->getNomClePrimaire();
         $valeurWHERE = [];

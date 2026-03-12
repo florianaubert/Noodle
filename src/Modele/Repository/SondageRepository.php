@@ -37,13 +37,13 @@ class SondageRepository extends AbstractRepository
             dureeMinutesEvenement: $data['dureeMinutesEvenement'],
             minimumParticipants: $data['minimumParticipants'],
             organiserAuPlusTot: $data['organiserAuPlusTot'],
-            eviterWeekEnd: $data['eviterWeekEnd']
+            eviterWeekEnd: $data['eviterWeekend']
         );
     }
 
-    public function recupererParCodeSecret($code) : ?Sondage
+    public function recupererParCodeSecret(string $codeSecret): ?Sondage
     {
-        return $this->recupererPar("codeSecretSondage", $code);
+        return $this->recupererPar("codeSecretSondage", $codeSecret);
     }
 
     /**
@@ -53,7 +53,7 @@ class SondageRepository extends AbstractRepository
     {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
             "SELECT DISTINCT s.idSondage, s.dateCreationSondage, s.codeSecretSondage, s.loginProprietaire, s.titreSondage, 
-							s.dureeMinutesEvenement, s.minimumParticipants, s.organiserAuPlusTot, s.eviterWeekEnd
+							s.dureeMinutesEvenement, s.minimumParticipants, s.organiserAuPlusTot, s.eviterWeekend
                         FROM Sondage s
                         JOIN Participer p ON s.idSondage = p.idSondage
                         WHERE p.loginUtilisateur = :login
@@ -134,16 +134,17 @@ class SondageRepository extends AbstractRepository
 
     protected function formatTableauSQL(AbstractDataObject $objet): array
     {
+        /** @var Sondage $objet */
         return [
-            'idSondageTag' =>  $objet->getId(),
-            'dateCreationSondageTag' => $objet->getDateCreationSondage(),
+            'idSondageTag' => $objet->getId(),
+            'dateCreationSondageTag' => $objet->getDateCreationSondage()->format('Y-m-d H:i:s'),
             'codeSecretSondageTag' => $objet->getCodeSecret(),
             'titreSondageTag' => $objet->getTitre(),
-            'dureeMinutesEvenement' => $objet->getDureeMinutesEvenement(),
-            'minimumParticipants' => $objet->getMinimumParticipants(),
-            'organiserAuPlusTot' => $objet->organiserAuPlusTot(),
-            'eviterWeekEnd' => $objet->eviterWeekEnd(),
-            'loginProprietaire' => $objet->getProprietaire()
+            'dureeMinutesEvenementTag' => $objet->getDureeMinutesEvenement(),
+            'minimumParticipantsTag' => $objet->getMinimumParticipants(),
+            'organiserAuPlusTotTag' => $objet->organiserAuPlusTot() ? 1 : 0,
+            'eviterWeekEndTag' => $objet->eviterWeekEnd() ? 1 : 0,
+            'loginProprietaireTag' => $objet->getProprietaire()->getLogin()
         ];
     }
 

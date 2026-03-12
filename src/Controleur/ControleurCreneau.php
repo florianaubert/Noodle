@@ -137,17 +137,17 @@ class ControleurCreneau extends ControleurGenerique
         }
         $typeDisponibilite = $_REQUEST["disponibilite"];
         $disponibilites = $creneau->getDisponibilites();
-        $utiisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+        $utilisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
         if($typeDisponibilite == "indispo") {
-            $filteredDisponibilites = array_filter($disponibilites, function ($d) use ($utiisateur) {return $d->getParticipant()->getLogin() !== $utiisateur->getLogin();});
+            $filteredDisponibilites = array_filter($disponibilites, function ($d) use ($utilisateur) {return $d->getUtilisateur()->getLogin() !== $utilisateur->getLogin();});
             $creneau->setDisponibilites($filteredDisponibilites);
         }
         else {
-            $disponibilite = $creneau->getDisponibiliteUtilisateur($utiisateur->getLogin());
+            $disponibilite = $creneau->getDisponibiliteUtilisateur($utilisateur->getLogin());
             if($disponibilite == null) {
                 $disponibilites[] = new Disponibilite(
-                    participant: $utiisateur,
-                    typeDisponibilite: $typeDisponibilite
+                    utilisateur: $utilisateur,
+                    type: $typeDisponibilite
                 );
                 $creneau->setDisponibilites($disponibilites);
             }
@@ -185,7 +185,7 @@ class ControleurCreneau extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer ce créneau car cela entrainera la supression du sondage!");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $creneauRepository->supprimer($idSondage, $dateEtHoraireCreneau);
+        $creneauRepository->supprimer([$idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }

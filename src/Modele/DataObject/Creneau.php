@@ -7,9 +7,8 @@ use DateTime;
 class Creneau extends AbstractDataObject
 {
     public function __construct(
-        private DateTime $dateEtHoraire,
         private ?Sondage $sondage = null,
-        private ?array $disponibilites = [],
+        private DateTime $dateEtHoraire
     )
     {
     }
@@ -35,40 +34,45 @@ class Creneau extends AbstractDataObject
     }
 
     /**
-     * @return Disponibilite[]|null
+     * @return Disponibilite[]
      */
-    public function getDisponibilites(): ?array
+    public function getDisponibilites(): array
     {
-        return $this->disponibilites;
+        return (new \App\Noodle\Modele\Repository\DisponibiliteRepository())->recupererParCreneau(
+            $this->sondage->getId(),
+            $this->dateEtHoraire->format('Y-m-d H:i:s')
+        );
     }
 
-    /**
-     * @param Disponibilite[]|null $disponibilites
-     * @return void
-     */
-    public function setDisponibilites(?array $disponibilites): void
+    public function getDisponibiliteUtilisateur(string $login): ?Disponibilite
     {
-        $this->disponibilites = $disponibilites;
-    }
-    public function estInscrit($login): bool {
-        foreach ($this->disponibilites as $disponibilite) {
-            if ($disponibilite->getParticipant()->getLogin() === $login) {
-                return true;
-            }
-        }
-        return false;
+        return (new \App\Noodle\Modele\Repository\DisponibiliteRepository())->recupererParClePrimaire([
+            $login,
+            $this->sondage->getId(),
+            $this->dateEtHoraire->format('Y-m-d H:i:s')
+        ]);
     }
 
-    public function getDisponibiliteUtilisateur(string $login): ?Disponibilite {
-        foreach ($this->disponibilites as $disponibilite) {
-            if ($disponibilite->getParticipant()->getLogin() === $login) {
-                return $disponibilite;
-            }
+    public function setDisponibilites(array $disponibilites): void
+    {
+        $repository = new \App\Noodle\Modele\Repository\DisponibiliteRepository();
+        // Remove all current disponibilites for this creneau and add the new ones
+        // In a real app we might want a more efficient update logic
+        foreach ($this->getDisponibilites() as $d) {
+            $repository->supprimer([
+                $d->getUtilisateur()->getLogin(),
+                $this->sondage->getId(),
+                $this->dateEtHoraire->format('Y-m-d H:i:s')
+            ]);
         }
-        return null;
+        foreach ($disponibilites as $d) {
+            $repository->ajouter($d);
+        }
     }
 
-    public function estDisponible(string $login): bool {
-        return $this->getDisponibiliteUtilisateur($login) !== null;
+    public function estDisponible(string $login): bool
+    {
+        $disponibilite = $this->getDisponibiliteUtilisateur($login);
+        return $disponibilite !== null && $disponibilite->getType() === 'dispo';
     }
 }

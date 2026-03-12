@@ -107,7 +107,18 @@ class Sondage extends AbstractDataObject
         $this->eviterWeekEnd = $eviterWeekEnd;
     }
 
-    public function estProprietaire($login): bool {
-        return $this->proprietaire->getLogin() === $login;
+    public function estProprietaire(?string $login): bool {
+        return $this->proprietaire && $this->proprietaire->getLogin() === $login;
+    }
+
+    public function estAdministrateur(?string $login): bool {
+        if ($this->estProprietaire($login)) return true;
+        $invitation = (new \App\Noodle\Modele\Repository\InvitationRepository())->recuperer($login, $this->id);
+        return $invitation && $invitation->estAdministrateur();
+    }
+
+    public function estInvite(?string $login): bool {
+        $invitation = (new \App\Noodle\Modele\Repository\InvitationRepository())->recuperer($login, $this->id);
+        return $invitation !== null;
     }
 }

@@ -167,7 +167,7 @@ class ControleurUtilisateur extends ControleurGenerique
         $login = $_REQUEST["login"];
 
         $repository = new UtilisateurRepository();
-        $repository->supprimer($login);
+        $repository->supprimer([$login]);
         Cookie::supprimer("cookie_login");
         Cookie::supprimer("cookie_mdp");
         ConnexionUtilisateur::deconnecter();
