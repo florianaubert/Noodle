@@ -461,20 +461,8 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer un administrateur du sondage.");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitations = array_filter($sondage->getInvitations(), function ($i) use ($utilisateur) {
-            return $i->getUtilisateur()->getLogin() !== $utilisateur->getLogin();
-        });
-        $sondage->setInvitations($invitations);
-        $repository->mettreAJour($sondage);
-
-        $creneauxRepository = new CreneauRepository();
-        foreach ($sondage->getCreneaux() as $creneau) {
-            $disponibilites = array_filter($creneau->getDisponibilites(), function ($d) use ($utilisateur) {
-                return $d->getUtilisateur()->getLogin() !== $utilisateur->getLogin();
-            });
-            $creneau->setDisponibilites($disponibilites);
-            $creneauxRepository->mettreAJour($creneau);
-        }
+        $invitationRepository = (new InvitationRepository());
+        $invitationRepository->supprimer([$utilisateur->getLogin(), $sondage->getId()]);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -563,9 +551,10 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous ne pouvez pas changer vos droits d'administration.");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitation = $sondage->getInvitationUtilisateur($utilisateur->getLogin());
+        $invitationRepository = (new InvitationRepository());
+        $invitation = $invitationRepository->recupererParClePrimaire([$utilisateur->getLogin(), $sondage->getId()]);
         $invitation->setEstAdministrateur($_REQUEST["estAdministrateur"]);
-        $sondageRepository->mettreAJour($sondage);
+        $invitationRepository->mettreAJour($invitation);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }

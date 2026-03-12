@@ -70,7 +70,7 @@ abstract class AbstractRepository
      * @param array $valeurClePrimaire
      * @return void
      */
-    public function supprimer(array $valeurClePrimaire): void
+    public function supprimer(array $valeurClePrimaire): bool
     {
         $nomsClesPrimaires = $this->getNomClePrimaire();
         $valeurWHERE = [];
@@ -86,6 +86,7 @@ abstract class AbstractRepository
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
 
         $pdoStatement->execute($valeurEXECUTE);
+        return $pdoStatement->rowCount() > 0;
     }
 
     /**
