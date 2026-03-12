@@ -128,7 +128,7 @@ class ControleurSondage extends ControleurGenerique
             dureeMinutesEvenement: (int) $_REQUEST["dureeMinutesEvenement"],
             minimumParticipants: (int) $_REQUEST["minimumParticipants"],
             organiserAuPlusTot: isset($_REQUEST["organiserAuPlusTot"]),
-            eviterWeekEnd: isset($_REQUEST["eviterWeekEnd"])
+            eviterWeekend: isset($_REQUEST["eviterWeekend"])
         );
 
         if ($sondageRepository->ajouter($sondage)) {
@@ -279,12 +279,6 @@ class ControleurSondage extends ControleurGenerique
         foreach ($creneaux as $creneau) {
             $creneauxRepository->supprimer([$sondage->getId(), $creneau->getDateEtHoraire()->format('Y-m-d H:i:s')]);
         }
-        $date = (new \DateTime("now +2 days"))->modify('08:00');
-        $object = new Creneau(
-            dateEtHoraire: $date,
-            sondage: $sondage,
-        );
-        $creneauxRepository->ajouter($object);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
