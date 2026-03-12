@@ -114,7 +114,7 @@ class Sondage extends AbstractDataObject
 
     public function estAdministrateur(?string $login): bool {
         if ($this->estProprietaire($login)) return true;
-        $invitation = (new InvitationRepository())->recuperer($login, $this->id);
+        $invitation = (new InvitationRepository())->recupererParClePrimaire([$login, $this->id]);
         return $invitation && $invitation->estAdministrateur();
     }
 
