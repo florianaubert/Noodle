@@ -16,7 +16,7 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 
 $titreSondageHTML = htmlspecialchars($sondage->getTitre());
 $dureeEvenementHTML = htmlspecialchars($sondage->getDureeMinutesEvenement());
-$nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
+$nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
 ?>
 
 <div class="hero-body pt-0 mt-5 is-align-items-stretch">
@@ -27,7 +27,7 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                     <div class="has-text-white-ter has-text-centered ">
                         <div class="is-size-2">
                             <span>
-                                <?= $sondage->getTitre()?>
+                                <?=$titreSondageHTML?>
                             </span>
                         </div>
                         <div>
@@ -39,7 +39,7 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                         <div>
                             <span class="icon"><ion-icon name="information-circle"></ion-icon></span>
                             <span>
-                                <?= $nbPersonnesMinimum?> personne(s)
+                                <?= $nbPersonnesMinimumHTML?> personne(s)
                                 minimum
                                 <?= $sondage->organiserAuPlusTot() ? ", organiser au plus tôt" : ""?>
                                 <?= $sondage->eviterWeekend() ? ", éviter les week-end" : ""?>
@@ -159,7 +159,7 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                                             <?php
     }?>
                                             <?php foreach ($disposCreneau as $disponibilite) { ?>
-                                            <span class="liste-membre-item <?= $disponibilite->getType() == " dispo"
+                                            <span class="liste-membre-item <?= $disponibilite->getType() == "dispo"
                                                 ? "has-background-success" : "has-background-warning"?>">
                                                 <?= htmlspecialchars($disponibilite->getUtilisateur()->getPrenom()[0] . $disponibilite->getUtilisateur()->getNom()[0])?>
                                             </span>
@@ -213,7 +213,7 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                                             <div class="is-size-4 is-wrapped">
                                                 <span><strong>
                                                         <?= htmlspecialchars($utilisateurInvite->getPrenom())?>
-                                                        <?= $utilisateurInvite->getNom()?>
+                                                        <?= htmlspecialchars($utilisateurInvite->getNom())?>
                                                     </strong></span>
                                                 <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estAdministrateur($utilisateurInvite->getLogin())) { ?>
                                                 <div class="has-text-left is-size-5">
@@ -245,16 +245,14 @@ $nbPersonnesMinimum = htmlspecialchars($sondage->getMinimumParticipants());
                                                 <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                                 <a class="icon-container"
                                                     href="controleurFrontal.php?action=changerPresenceObligatoire&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>&login=<?= rawurlencode($invitation->getUtilisateur()->getLogin())?>&presenceRequise=<?= $invitation->presenceRequise() ? 0 : 1?>">
-                                                    <span class="icon is-right <?= $invitation->presenceRequise() ? "
-                                                        has-text-danger" : "has-text-primary"?>"><ion-icon
+                                                    <span class="icon is-right <?= $invitation->presenceRequise() ? "has-text-danger" : "has-text-primary"?>"><ion-icon
                                                             name="<?= $invitation->presenceRequise() ? " lock-closed"
                                                             : "lock-open"?>"></ion-icon></span>
                                                 </a>
                                                 <?php if ($sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte()) && !ConnexionUtilisateur::estUtilisateur($invitation->getUtilisateur()->getLogin())) { ?>
                                                 <a class="icon-container"
                                                     href="controleurFrontal.php?action=changerDroitsAdministration&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>&login=<?= rawurlencode($invitation->getUtilisateur()->getLogin())?>&estAdministrateur=<?= $invitation->estAdministrateur() ? 0 : 1?>">
-                                                    <span class="icon is-right <?= $invitation->estAdministrateur() ? "
-                                                        has-text-danger" : "has-text-warning"?> "><ion-icon
+                                                    <span class="icon is-right <?= $invitation->estAdministrateur() ? "has-text-danger" : "has-text-warning"?> "><ion-icon
                                                             name="key"></ion-icon></span>
                                                 </a>
                                                 <?php
