@@ -100,13 +100,6 @@ class SondageRepository extends AbstractRepository
         return $obj[0] === null ? 0 : $obj[0];
     }
 
-    public function unlog()
-    {
-        if(ConnexionUtilisateur::estConnecte()) {
-            echo "To-DO unlog";
-        }
-    }
-
     protected function getNomTable(): string
     {
         return 'Sondage';
