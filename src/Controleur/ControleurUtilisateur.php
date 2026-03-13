@@ -9,7 +9,7 @@ use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
-use App\Noodle\Modele\HTTP\Cookie;
+use App\Noodle\Modele\HTTP\Session;
 use App\Noodle\Modele\Repository\CreneauRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
@@ -73,8 +73,9 @@ class ControleurUtilisateur extends ControleurGenerique
             );
 
             if ($utilisateurRepository->ajouter($utilisateur)) {
-                Cookie::enregistrer("cookie_login", $_REQUEST["login"]);
-                Cookie::enregistrer("cookie_mdp", $_REQUEST["mdp"]);
+                $session = Session::getInstance();
+                $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
+                $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
                 MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
                 self::rediriger("utilisateur", "afficherFormulaireConnexion");
             }
@@ -141,7 +142,7 @@ class ControleurUtilisateur extends ControleurGenerique
 
             if(self::issetAndNotNull(["mdp", "mdp2"])) {
                 $utilisateur->setMdpHache(MotDePasse::hacher($_REQUEST["mdp"]));
-                Cookie::enregistrer("cookie_mdp", $_REQUEST["mdp"]);
+                Session::getInstance()->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
             }
 
             $repository->mettreAJour($utilisateur);
@@ -167,8 +168,9 @@ class ControleurUtilisateur extends ControleurGenerique
 
         $repository = new UtilisateurRepository();
         $repository->supprimer([$login]);
-        Cookie::supprimer("cookie_login");
-        Cookie::supprimer("cookie_mdp");
+        $session = Session::getInstance();
+        $session->supprimer("sauvegarde_login");
+        $session->supprimer("sauvegarde_mdp");
         ConnexionUtilisateur::deconnecter();
         MessageFlash::ajouter("success", "Votre compte a bien été supprimé!");
         self::rediriger("utilisateur", "afficherFormulaireConnexion");
@@ -208,8 +210,9 @@ class ControleurUtilisateur extends ControleurGenerique
         }
 
         ConnexionUtilisateur::connecter($utilisateur->getLogin());
-        Cookie::enregistrer("cookie_login", $_REQUEST["login"]);
-        Cookie::enregistrer("cookie_mdp", $_REQUEST["mdp"]);
+        $session = Session::getInstance();
+        $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
+        $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
         self::rediriger("sondage", "afficherListeMesSondages");
     }
 
