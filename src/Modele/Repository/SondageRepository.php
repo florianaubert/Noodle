@@ -14,15 +14,15 @@ use PDO;
 
 class SondageRepository extends AbstractRepository
 {
-    private function recupererPar($critere, $valeur) : ?Sondage
+    public function recupererParCodeSecret(string $codeSecret): ?Sondage
     {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
-            "SELECT * FROM Sondage WHERE $critere = :valeur"
+            "SELECT * FROM Sondage WHERE codeSecretSondage = :codeSecret"
         );
-        $pdoStatement->execute(['valeur' => $valeur]);
+        $pdoStatement->execute(['codeSecret' => $codeSecret]);
 
         $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
-        if(!$data) {
+        if (!$data) {
             return null;
         }
 
@@ -39,11 +39,6 @@ class SondageRepository extends AbstractRepository
             organiserAuPlusTot: $data['organiserAuPlusTot'],
             eviterWeekend: $data['eviterWeekend']
         );
-    }
-
-    public function recupererParCodeSecret(string $codeSecret): ?Sondage
-    {
-        return $this->recupererPar("codeSecretSondage", $codeSecret);
     }
 
     /**
