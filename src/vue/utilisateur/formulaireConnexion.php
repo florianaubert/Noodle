@@ -27,10 +27,6 @@ use App\Noodle\Modele\HTTP\Cookie;
                             <span class="icon is-small is-left"><ion-icon name="key"></ion-icon></span>
                         </div>
                     </div>
-                    <div id="connexion-oubli" class="mt-3 mb-3">
-                        <a href="controleurFrontal.php?action=afficherFormulaireRecuperationCompte&controleur=utilisateur">Login
-                            et/ou mot de passe oubliés ?</a>
-                    </div>
                     <input type='hidden' name='action' value='connecter'>
                     <input type='hidden' name='controleur' value='utilisateur'>
                     <div class="buttons is-centered">

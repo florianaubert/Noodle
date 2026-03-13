@@ -222,35 +222,4 @@ class ControleurUtilisateur extends ControleurGenerique
         ConnexionUtilisateur::deconnecter();
         self::rediriger("base", "accueil");
     }
-
-    public static function afficherFormulaireRecuperationCompte(): void {
-        if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
-        }
-        self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Récupérer mon compte",
-            "cheminVueBody" => "utilisateur/formulaireRecuperationCompte.php"
-        ]);
-    }
-
-    public static function recupererCompte(): void {
-        if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
-        }
-        if (!self::issetAndNotNull(["email"])) {
-            MessageFlash::ajouter("warning", "Adresse email manquante");
-            self::rediriger("utilisateur", "afficherFormulaireRecuperationCompte");
-        }
-        $repository = new UtilisateurRepository();
-        $utilisateurs = $repository->recupererParEmail($_REQUEST["email"]);
-        if(empty($utilisateurs)) {
-            MessageFlash::ajouter("warning", "Aucun compte associé à cette adresse email");
-            self::rediriger("utilisateur", "afficherFormulaireRecuperationCompte");
-        }
-        self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Récupérer mon compte",
-            "cheminVueBody" => "utilisateur/resultatRecuperationCompte.php",
-            "utilisateurs" => $utilisateurs
-        ]);
-    }
 }
