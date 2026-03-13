@@ -111,9 +111,8 @@ class ControleurUtilisateur extends ControleurGenerique
         }
         if (ControleurUtilisateur::issetAndNotNull(["login", "prenom", "nom", "mdpActuel", "email"])) {
             $login = $_REQUEST['login'];
-            $repository = new UtilisateurRepository();
-
-            $utilisateur = $repository->recuperer($login);
+            $utilisateurRepository = new UtilisateurRepository();
+            $utilisateur = $utilisateurRepository->recupererParClePrimaire([$login]);
 
             if(!$utilisateur) {
                 MessageFlash::ajouter("danger", "L'utilisateur n'existe pas");
@@ -135,6 +134,10 @@ class ControleurUtilisateur extends ControleurGenerique
                     self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
                 }
             }
+            if (!MotDePasse::verifier($_REQUEST['mdpActuel'], $utilisateur->getMdpHache())){
+                MessageFlash::ajouter('warning','Ancien mot de passe erroné');
+                ControleurGenerique::rediriger("utilisateur", "afficherFormulaireMiseAJour", ['login' => $login]);
+            }
 
             $utilisateur->setNom($_REQUEST["nom"]);
             $utilisateur->setPrenom($_REQUEST["prenom"]);
@@ -145,7 +148,7 @@ class ControleurUtilisateur extends ControleurGenerique
                 Session::getInstance()->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
             }
 
-            $repository->mettreAJour($utilisateur);
+            $utilisateurRepository->mettreAJour($utilisateur);
 
             MessageFlash::ajouter("success", "L'utilisateur a bien été modifié !");
             self::rediriger("utilisateur", "afficherDetail");
