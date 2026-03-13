@@ -105,7 +105,6 @@ class ControleurUtilisateur extends ControleurGenerique
 
     public static function mettreAJour(): void
     {
-        $x = ConnexionUtilisateur::tel();
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger("utilisateur", "afficherFormulaireConnexion");
         }

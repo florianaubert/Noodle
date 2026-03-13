@@ -41,10 +41,4 @@ class ConnexionUtilisateur
             ConnexionUtilisateur::getLoginUtilisateurConnecte() == $login
         );
     }
-
-    public static function tel() : int
-    {
-        //TO-DO
-        return 5;
-    }
 }
