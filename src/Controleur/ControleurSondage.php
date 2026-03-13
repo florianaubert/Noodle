@@ -149,12 +149,11 @@ class ControleurSondage extends ControleurGenerique
         $utilisateur = (new UtilisateurRepository())->recuperer($loginConnecte);
 
         $sondageRepository = new SondageRepository();
-        $idSondage = $sondageRepository->getNextId();
 
         $sondage = new Sondage(
-            id: $idSondage,
+            null,
             dateCreationSondage: new DateTime('now'),
-            codeSecret: MotDePasse::hacher(MotDePasse::genererChaineAleatoire() . $idSondage),
+            codeSecret: MotDePasse::hacher(MotDePasse::genererChaineAleatoire()),
             proprietaire: $utilisateur,
             titre: $_REQUEST["titre"],
             dureeMinutesEvenement: (int) $_REQUEST["dureeMinutesEvenement"],
@@ -264,10 +263,6 @@ class ControleurSondage extends ControleurGenerique
         }
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous n'êtes pas propriétaire de ce sondage!");
-            self::rediriger("sondage", "afficherListeMesSondages");
-        }
-        if ($repository->compterNombreSondagesProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte()) == 1) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer ce sondage car cela entrainera la supression du compte");
             self::rediriger("sondage", "afficherListeMesSondages");
         }
 

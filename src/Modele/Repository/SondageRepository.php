@@ -83,14 +83,6 @@ class SondageRepository extends AbstractRepository
         return $sondages;
     }
 
-    public function getNextId() : int
-    {
-        $query = ConnexionBaseDeDonnees::getPdo()->query("SELECT MAX(idSondage) FROM Sondage");
-        $query->execute();
-        $obj = $query->fetch();
-        return $obj[0] === null ? 0 : $obj[0] + 1;
-    }
-
     public function compterNombreSondagesProprietaire($loginProprietaire): int
     {
         $sql = "SELECT COUNT(DISTINCT idSondage) FROM Sondage WHERE loginProprietaire=:loginProprietaire";
