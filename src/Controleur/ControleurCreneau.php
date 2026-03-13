@@ -7,6 +7,7 @@ use App\Noodle\Lib\MessageFlash;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\Repository\CreneauRepository;
+use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use DateTime;
@@ -87,22 +88,25 @@ class ControleurCreneau extends ControleurGenerique
         $creneauRepository = new CreneauRepository();
         $idSondage = $_REQUEST["idSondage"];
         $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
+        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
         if(!$creneau) {
             MessageFlash::ajouter("danger", "Créneau inexistant!");
             self::rediriger("base", "accueil");
         }
-        $sondage = $creneau->getSondage();
+        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
         if(!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas vous inscrire à ce créneau!");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
         $disponibilite = $creneau->getDisponibiliteUtilisateur(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+        $dureeMinutes = $sondage->getDureeMinutesEvenement() ?? 0;
         self::afficherVue('vueGenerale.php', [
             "pagetitle" => "Inscription à un créneau",
             "cheminVueBody" => "creneau/formulaireInscriptionCreneau.php",
             "creneau" => $creneau,
             "disponibilite" => $disponibilite,
+            "dateDebut" => $dateEtHoraireCreneau,
+            "dateFin" => (new DateTime($dateEtHoraireCreneau->format('Y-m-d H:i')))->modify("+{$dureeMinutes} minutes"),
         ]);
     }
 
@@ -125,37 +129,41 @@ class ControleurCreneau extends ControleurGenerique
         $creneauRepository = new CreneauRepository();
         $idSondage = $_REQUEST["idSondage"];
         $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
+        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
         if(!$creneau) {
             MessageFlash::ajouter("danger", "Créneau inexistant!");
             self::rediriger("base", "accueil");
         }
-        $sondage = $creneau->getSondage();
+        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
         if(!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas vous inscrire à ce créneau!");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
         $typeDisponibilite = $_REQUEST["disponibilite"];
-        $disponibilites = $creneau->getDisponibilites();
-        $utilisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
-        if($typeDisponibilite == "indispo") {
-            $filteredDisponibilites = array_filter($disponibilites, function ($d) use ($utilisateur) {return $d->getUtilisateur()->getLogin() !== $utilisateur->getLogin();});
-            $creneau->setDisponibilites($filteredDisponibilites);
-        }
-        else {
-            $disponibilite = $creneau->getDisponibiliteUtilisateur($utilisateur->getLogin());
-            if($disponibilite == null) {
-                $disponibilites[] = new Disponibilite(
+        $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $disponibiliteRepository = new DisponibiliteRepository();
+        
+        $dispoExistante = $disponibiliteRepository->recupererParClePrimaire([$loginUtilisateur, $idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
+        
+        if ($typeDisponibilite === "indispo") {
+            if ($dispoExistante !== null) {
+                $disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
+            }
+        } else {
+            if ($dispoExistante !== null) {
+                $dispoExistante->setType($typeDisponibilite);
+                $disponibiliteRepository->mettreAJour($dispoExistante);
+            } else {
+                $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$loginUtilisateur]);
+                $nouvelleDispo = new Disponibilite(
                     utilisateur: $utilisateur,
+                    sondage: $sondage,
+                    dateEtHoraire: clone $dateEtHoraireCreneau,
                     type: $typeDisponibilite
                 );
-                $creneau->setDisponibilites($disponibilites);
-            }
-            else {
-                $disponibilite->setTypeDisponibilite($typeDisponibilite);
+                $disponibiliteRepository->ajouter($nouvelleDispo);
             }
         }
-        $creneauRepository->mettreAJour($creneau);
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -174,13 +182,13 @@ class ControleurCreneau extends ControleurGenerique
         $creneauRepository = new CreneauRepository();
         $idSondage = $_REQUEST["idSondage"];
         $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
+        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
         if(!$creneau) {
             MessageFlash::ajouter("danger", "Créneau inexistant!");
             self::rediriger("base", "accueil");
         }
 
-        $sondage = $creneau->getSondage();
+        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
         if($creneauRepository->compterNombreCreneauxSondage($sondage->getId()) == 1) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer ce créneau car cela entrainera la supression du sondage!");
             self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);

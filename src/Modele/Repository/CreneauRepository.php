@@ -38,7 +38,7 @@ class CreneauRepository extends AbstractRepository
 
     public function compterNombreCreneauxSondage($idSondage): int
     {
-        $sql = "SELECT COUNT(DISTINCT dateEtHoraire) FROM app_db WHERE idSondage=:idSondage";
+        $sql = "SELECT COUNT(DISTINCT dateEtHoraire) FROM ProposerCreneau WHERE idSondage=:idSondage";
         $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
         $pdoStatement->execute(['idSondage' => $idSondage]);
         $obj = $pdoStatement->fetch();
