@@ -35,10 +35,32 @@ class ControleurSondage extends ControleurGenerique
 
         $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());
 
+        $toutesDispos = (new DisponibiliteRepository())->recupererParSondage($sondage->getId());
+        $utilisateurRepository = new UtilisateurRepository();
+        $utilisateursRecuperes = [];
+        $disponibilitesParCreneau = [];
+        foreach ($toutesDispos as $dispo) {
+            $loginDispo = $dispo->getUtilisateur()->getLogin();
+            if (!isset($utilisateursRecuperes[$loginDispo])) {
+                $utilisateursRecuperes[$loginDispo] = $utilisateurRepository->recupererParClePrimaire([$loginDispo]);
+            }
+            $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
+            
+            $dateFormatee = $dispo->getDateEtHoraire()->format('Y-m-d H:i:s');
+            if (!isset($disponibilitesParCreneau[$dateFormatee])) {
+                $disponibilitesParCreneau[$dateFormatee] = [];
+            }
+            $disponibilitesParCreneau[$dateFormatee][] = $dispo;
+        }
+
         $meilleurCreneau = null;
+        $maxDispos = -1;
         foreach ($creneaux as $creneau) {
-            if ((!$meilleurCreneau && !empty($creneau->getDisponibilites())) || ($meilleurCreneau && (count($creneau->getDisponibilites()) > count($meilleurCreneau->getDisponibilites())))) {
+            $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
+            $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
+            if ((!$meilleurCreneau && !empty($disposCreneau)) || ($meilleurCreneau && (count($disposCreneau) > $maxDispos))) {
                 $meilleurCreneau = $creneau;
+                $maxDispos = count($disposCreneau);
             }
         }
 
@@ -48,7 +70,16 @@ class ControleurSondage extends ControleurGenerique
             $loginInvite = $invitation->getUtilisateur()->getLogin();
             $nombreDispos[$loginInvite] = 0;
             foreach ($creneaux as $creneau) {
-                if ($creneau->estDisponible($loginInvite)) {
+                $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
+                $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
+                $estDispo = false;
+                foreach ($disposCreneau as $d) {
+                    if ($d->getUtilisateur()->getLogin() === $loginInvite) {
+                        $estDispo = true;
+                        break;
+                    }
+                }
+                if ($estDispo) {
                     $nombreDispos[$loginInvite] += 1;
                 }
             }
@@ -64,7 +95,8 @@ class ControleurSondage extends ControleurGenerique
             "invitations" => $invitations,
             "utilisateursInvites" => $utilisateursInvites,
             "nombreDispos" => $nombreDispos,
-            "meilleurCreneau" => $meilleurCreneau
+            "meilleurCreneau" => $meilleurCreneau,
+            "disponibilitesParCreneau" => $disponibilitesParCreneau
         ]);
     }
 
