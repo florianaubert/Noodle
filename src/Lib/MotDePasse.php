@@ -13,9 +13,9 @@ class MotDePasse
         return password_hash($mdpPoivre, PASSWORD_DEFAULT);
     }
 
-    public static function verifier(string $mdpClair, string $mdpHache): bool
-    {
-        return MotDePasse::hacher($mdpClair) === $mdpHache;
+    public static function verifier(string $mdpClair, string $mdpHache): bool {
+        $mdpPoivre = hash_hmac("sha256", $mdpClair, MotDePasse::$poivre);
+        return password_verify($mdpPoivre, $mdpHache);
     }
 
     /**
