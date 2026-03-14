@@ -51,6 +51,11 @@ class ControleurUtilisateur extends ControleurGenerique
                 MessageFlash::ajouter("warning", "Mots de passe distincts.");
                 self::rediriger("utilisateur", "afficherFormulaireCreation");
             }
+            $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
+            if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
+                MessageFlash::ajouter("warning", "Mot de passe non conforme.");
+                self::rediriger("utilisateur", "afficherFormulaireCreation");
+            }
             if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
                 MessageFlash::ajouter("warning", "Email non valide");
                 self::rediriger("utilisateur", "afficherFormulaireCreation");
@@ -128,6 +133,11 @@ class ControleurUtilisateur extends ControleurGenerique
                 if(!self::issetAndNotNull(["mdp", "mdp2"])) {
                     MessageFlash::ajouter("warning", "Pour modifier votre mot de passe, vous devez saisir les 2 champs correspondants.");
                     self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+                }
+                $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
+                if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
+                    MessageFlash::ajouter("warning", "Mot de passe non conforme.");
+                    self::rediriger("utilisateur", "afficherFormulaireCreation");
                 }
                 else if ($_REQUEST["mdp"] !== $_REQUEST["mdp2"]) {
                     MessageFlash::ajouter("warning", "Mots de passe distincts.");
