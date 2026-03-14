@@ -144,6 +144,16 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Données manquantes pour la création du sondage.");
             self::rediriger("sondage", "afficherFormulaireCreationSondage");
         }
+        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
+        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
+        if ($dureeMinutesEvenement < 5) {
+            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
+            self::rediriger("sondage", "afficherFormulaireCreationSondage");
+        }
+        if ($minimumParticipants < 1) {
+            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
+            self::rediriger("sondage", "afficherFormulaireCreationSondage");
+        }
 
         $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         $utilisateur = (new UtilisateurRepository())->recuperer($loginConnecte);
@@ -156,8 +166,8 @@ class ControleurSondage extends ControleurGenerique
             codeSecret: MotDePasse::hacher(MotDePasse::genererChaineAleatoire()),
             proprietaire: $utilisateur,
             titre: $_REQUEST["titre"],
-            dureeMinutesEvenement: (int) $_REQUEST["dureeMinutesEvenement"],
-            minimumParticipants: (int) $_REQUEST["minimumParticipants"],
+            dureeMinutesEvenement: $dureeMinutesEvenement,
+            minimumParticipants: $minimumParticipants,
             organiserAuPlusTot: isset($_REQUEST["organiserAuPlusTot"]),
             eviterWeekend: isset($_REQUEST["eviterWeekend"])
         );
