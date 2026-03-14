@@ -110,7 +110,7 @@ class ControleurUtilisateur extends ControleurGenerique
             self::rediriger("utilisateur", "afficherFormulaireConnexion");
         }
         if (ControleurUtilisateur::issetAndNotNull(["login", "prenom", "nom", "mdpActuel", "email"])) {
-            $login = $_REQUEST['login'];
+            $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();;
             $utilisateurRepository = new UtilisateurRepository();
             $utilisateur = $utilisateurRepository->recupererParClePrimaire([$login]);
 
