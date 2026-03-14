@@ -178,7 +178,11 @@ class ControleurUtilisateur extends ControleurGenerique
             self::rediriger("utilisateur", "afficherDetail");
         }
         $login = $_REQUEST["login"];
-
+        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        if ($login !== $loginConnecte) {
+            MessageFlash::ajouter("danger", "Vous ne pouvez supprimer que votre propre compte.");
+            self::rediriger("utilisateur", "afficherDetail");
+        }
         $repository = new UtilisateurRepository();
         $repository->supprimer([$login]);
         $session = Session::getInstance();
