@@ -11,6 +11,7 @@ use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use DateTime;
+use http\Message;
 
 class ControleurCreneau extends ControleurGenerique
 {
@@ -149,7 +150,7 @@ class ControleurCreneau extends ControleurGenerique
             if ($dispoExistante !== null) {
                 $disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraireCreneau->format('Y-m-d H:i:s')]);
             }
-        } else {
+        } else if ($typeDisponibilite === "dispo" || $typeDisponibilite === "dispoMaisPasTop") {
             if ($dispoExistante !== null) {
                 $dispoExistante->setType($typeDisponibilite);
                 $disponibiliteRepository->mettreAJour($dispoExistante);
@@ -163,6 +164,9 @@ class ControleurCreneau extends ControleurGenerique
                 );
                 $disponibiliteRepository->ajouter($nouvelleDispo);
             }
+        } else {
+            MessageFlash::ajouter("danger", "Type de disponibilité invalide!");
+            self::rediriger("base", "accueil");
         }
         self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
