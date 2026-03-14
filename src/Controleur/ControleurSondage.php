@@ -246,9 +246,19 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Nombre minimum de participants manquant");
             self::rediriger("sondage", "afficherListeMesSondages");
         }
+        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
+        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
+        if ($dureeMinutesEvenement < 5) {
+            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
+            self::rediriger("sondage", "afficherListeMesSondages");
+        }
+        if ($minimumParticipants < 1) {
+            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
+            self::rediriger("sondage", "afficherListeMesSondages");
+        }
         $sondage->setTitre($_REQUEST["titre"]);
-        $sondage->setDureeMinutesEvenement($_REQUEST["dureeMinutesEvenement"]);
-        $sondage->setMinimumParticipants($_REQUEST["minimumParticipants"]);
+        $sondage->setDureeMinutesEvenement($dureeMinutesEvenement);
+        $sondage->setMinimumParticipants($minimumParticipants);
         $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
         $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
         $repository->mettreAJour($sondage);
