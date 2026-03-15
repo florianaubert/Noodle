@@ -11,30 +11,6 @@ class UtilisateurRepository extends AbstractRepository
     /**
      * @return Utilisateur[]
      */
-    public function recupererParEmail($email) : array {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->query(
-            "SELECT DISTINCT 
-                        loginUtilisateur, nomUtilisateur, prenomUtilisateur, mdpUtilisateur
-                        FROM utilisateur
-                        WHERE emailUtilisateur = '$email'");
-        $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
-        if(!$data) {
-            return [];
-        }
-        $utilisateurs = [];
-        foreach ($data as $utilisateur) {
-            $utilisateurs[] = new Utilisateur(
-                login: $utilisateur["loginUtilisateur"],
-                nom: $utilisateur["nomUtilisateur"],
-                prenom: $utilisateur["prenomUtilisateur"]
-            );
-        }
-        return $utilisateurs;
-    }
-
-    /**
-     * @return Utilisateur[]
-     */
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
             "SELECT DISTINCT 

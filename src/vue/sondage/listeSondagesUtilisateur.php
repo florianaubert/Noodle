@@ -25,7 +25,7 @@ use App\Noodle\Modele\DataObject\Sondage;
                     <?php foreach ($sondages as $sondage) { ?>
                         <div class="box media has-background-black has-text-white-ter">
                             <div class="media-content">
-                                <div class="is-size-3"><?= $sondage->getTitre() ?></div>
+                                <div class="is-size-3"><?= htmlspecialchars($sondage->getTitre()) ?></div>
                                 <div>
                                     <div class="has-text-left is-size-5">
                                         <span class="icon"><ion-icon name="time"></ion-icon></span>

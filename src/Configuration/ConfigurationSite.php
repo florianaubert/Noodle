@@ -4,6 +4,6 @@ namespace App\Noodle\Configuration;
 
 class ConfigurationSite {
     static public function getDureeExpirationSession() : int {
-        return 86400;
+        return 3600;
     }
 }
