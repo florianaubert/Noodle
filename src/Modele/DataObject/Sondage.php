@@ -8,7 +8,7 @@ use DateTime;
 class Sondage extends AbstractDataObject
 {
     public function __construct(
-        private int          $id,
+        private ?int          $id,
         private ?DateTime    $dateCreationSondage = null,
         private ?string      $codeSecret = null,
         private ?Utilisateur $proprietaire = null,
@@ -19,7 +19,7 @@ class Sondage extends AbstractDataObject
         private ?bool        $eviterWeekend = null
     ){}
 
-    public function getId(): int
+    public function getId(): int|null
     {
         return $this->id;
     }
@@ -28,6 +28,11 @@ class Sondage extends AbstractDataObject
     {
         $this->id = $id;
     }
+
+    public function setAttributAutoIncrement(?int $idSondage): void {
+        $this->setId($idSondage);
+    }
+
     public function getDateCreationSondage(): ?DateTime
     {
         return $this->dateCreationSondage;

@@ -14,15 +14,15 @@ use PDO;
 
 class SondageRepository extends AbstractRepository
 {
-    private function recupererPar($critere, $valeur) : ?Sondage
+    public function recupererParCodeSecret(string $codeSecret): ?Sondage
     {
         $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
-            "SELECT * FROM Sondage WHERE $critere = :valeur"
+            "SELECT * FROM Sondage WHERE codeSecretSondage = :codeSecret"
         );
-        $pdoStatement->execute(['valeur' => $valeur]);
+        $pdoStatement->execute(['codeSecret' => $codeSecret]);
 
         $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
-        if(!$data) {
+        if (!$data) {
             return null;
         }
 
@@ -39,11 +39,6 @@ class SondageRepository extends AbstractRepository
             organiserAuPlusTot: $data['organiserAuPlusTot'],
             eviterWeekend: $data['eviterWeekend']
         );
-    }
-
-    public function recupererParCodeSecret(string $codeSecret): ?Sondage
-    {
-        return $this->recupererPar("codeSecretSondage", $codeSecret);
     }
 
     /**
@@ -83,14 +78,6 @@ class SondageRepository extends AbstractRepository
         return $sondages;
     }
 
-    public function getNextId() : int
-    {
-        $query = ConnexionBaseDeDonnees::getPdo()->query("SELECT MAX(idSondage) FROM Sondage");
-        $query->execute();
-        $obj = $query->fetch();
-        return $obj[0] === null ? 0 : $obj[0] + 1;
-    }
-
     public function compterNombreSondagesProprietaire($loginProprietaire): int
     {
         $sql = "SELECT COUNT(DISTINCT idSondage) FROM Sondage WHERE loginProprietaire=:loginProprietaire";
@@ -98,13 +85,6 @@ class SondageRepository extends AbstractRepository
         $pdoStatement->execute(["loginProprietaire" => $loginProprietaire]);
         $obj = $pdoStatement->fetch();
         return $obj[0] === null ? 0 : $obj[0];
-    }
-
-    public function unlog()
-    {
-        if(ConnexionUtilisateur::estConnecte()) {
-            echo "To-DO unlog";
-        }
     }
 
     protected function getNomTable(): string

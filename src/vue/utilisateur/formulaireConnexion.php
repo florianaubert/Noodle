@@ -1,7 +1,8 @@
 <?php
 
-use App\Noodle\Modele\HTTP\Cookie;
+use App\Noodle\Modele\HTTP\Session;
 
+$session = Session::getInstance();
 ?>
 <div class="hero-body pt-0 mt-0">
     <div class="container">
@@ -14,7 +15,7 @@ use App\Noodle\Modele\HTTP\Cookie;
                         <div class="control has-icons-left">
                             <input id="login" name="login" class="input is-large" type="text"
                                    placeholder="rlebreton"
-                                   value="<?= Cookie::contient("cookie_login") ? Cookie::lire("cookie_login") : "" ?>" required>
+                                   value="<?= $session->contient("sauvegarde_login") ? $session->lire("sauvegarde_login") : "" ?>" required>
                             <span class="icon is-left"><ion-icon name="person"></ion-icon></span>
                         </div>
                     </div>
@@ -23,13 +24,9 @@ use App\Noodle\Modele\HTTP\Cookie;
                         <div class="control has-icons-left">
                             <input id="password" name="mdp" class="input is-large" type="password"
                                    placeholder="********"
-                                   value="<?= Cookie::contient("cookie_mdp") ? Cookie::lire("cookie_mdp") : "" ?>" required>
+                                   value="<?= $session->contient("sauvegarde_mdp") ? $session->lire("sauvegarde_mdp") : "" ?>" required>
                             <span class="icon is-small is-left"><ion-icon name="key"></ion-icon></span>
                         </div>
-                    </div>
-                    <div id="connexion-oubli" class="mt-3 mb-3">
-                        <a href="controleurFrontal.php?action=afficherFormulaireRecuperationCompte&controleur=utilisateur">Login
-                            et/ou mot de passe oubliés ?</a>
                     </div>
                     <input type='hidden' name='action' value='connecter'>
                     <input type='hidden' name='controleur' value='utilisateur'>

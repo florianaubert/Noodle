@@ -30,7 +30,7 @@ use App\Noodle\Modele\DataObject\Sondage;
                         <label class="label is-size-4" for="duree">Nombre minimum de participants</label>
                         <div class="control has-icons-left">
                             <input id="minimumParticipants" name="minimumParticipants" class="input is-large" type="number"
-                                   min="0" value="<?=$sondage->getMinimumParticipants()?>" required>
+                                   min="1" value="<?=$sondage->getMinimumParticipants()?>" required>
                             <span class="icon is-left"><ion-icon name="people"></ion-icon></span>
                         </div>
                     </div>
