@@ -5,37 +5,39 @@ namespace App\Noodle\Controleur;
 use App\Noodle\Lib\Conteneur;
 use App\Noodle\Lib\MessageFlash;
 use JetBrains\PhpStorm\NoReturn;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 abstract class ControleurGenerique {
 
-    protected static function afficherVue(string $cheminVue, array $parametres = []): void
+    protected static function afficherVue(string $cheminVue, array $parametres = []): Response
     {
         extract($parametres);
         $messagesFlash = MessageFlash::lireTousMessages();
+        ob_start();
         $generateurUrl = \App\Noodle\Lib\Conteneur::recupererService("generateurUrl");
         require __DIR__ . "/../vue/$cheminVue";
+        $corpsReponse = ob_get_clean();
+        return new Response($corpsReponse);
     }
 
     #[NoReturn]
-    protected static function rediriger(string $nomRoute, array $parametres = []): void
+    protected static function rediriger(string $nomRoute, array $parametres = []): RedirectResponse
     {
         $generateurUrl = Conteneur::recupererService("generateurUrl");
         $url = $generateurUrl->generate($nomRoute, $parametres);
-
-        // L'en-tête 'Location' permet d'effectuer une redirection
-        // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Location
-        $header = "Location: ".$url;
-        header($header);
-        exit();
+        return new RedirectResponse($url);
     }
 
-    public static function afficherErreur($messageErreur = ""): void
+    public static function afficherErreur($messageErreur = "", $statusCode = 400): Response
     {
-        self::afficherVue('vueGenerale.php', [
+        $response =  self::afficherVue('vueGenerale.php', [
             "pagetitle" => "Problème",
             "cheminVueBody" => "erreur.php",
             "messageErreur" => $messageErreur
         ]);
+        $response->setStatusCode($statusCode);
+        return $response;
     }
 
     public static function issetAndNotNull(array $requestParams) : bool {
