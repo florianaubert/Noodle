@@ -11,7 +11,7 @@ use App\Noodle\Modele\DataObject\Sondage;
         <div class="columns is-centered">
             <div class="column is-6 box has-background-black-ter">
                 <p class="is-size-2 has-text-centered has-text-white">Création d'un créneau</p>
-                <form action="controleurFrontal.php" method="post">
+                <form action="<?= $generateurUrl->generate('creerCreneau', ['idSondage' => $sondage->getId()]) ?>" method="post">
                     <div class="field">
                         <label class="label is-size-4" for="titre">Date et horaire du créneau</label>
                         <div class="control has-icons-left">
@@ -21,8 +21,7 @@ use App\Noodle\Modele\DataObject\Sondage;
                         </div>
                     </div>
                     <input type='hidden' name='idSondage' value='<?=htmlspecialchars($sondage->getId())?>'>
-                    <input type='hidden' name='action' value='creerCreneau'>
-                    <input type='hidden' name='controleur' value='creneau'>
+
                     <div class="buttons is-centered">
                         <button class="button has-background-black is-size-4">
                             <span class="icon is-left"><ion-icon name="add-circle"></ion-icon></span>

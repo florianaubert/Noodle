@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Controleur;
 
+use App\Noodle\Lib\Conteneur;
 use App\Noodle\Lib\MessageFlash;
 use JetBrains\PhpStorm\NoReturn;
 
@@ -11,27 +12,20 @@ abstract class ControleurGenerique {
     {
         extract($parametres);
         $messagesFlash = MessageFlash::lireTousMessages();
+        $generateurUrl = \App\Noodle\Lib\Conteneur::recupererService("generateurUrl");
         require __DIR__ . "/../vue/$cheminVue";
     }
-    
+
     #[NoReturn]
-    protected static function rediriger(string $controleur = "", string $action = "", array $query = []) : void
+    protected static function rediriger(string $nomRoute, array $parametres = []): void
     {
-        $tableauQueryString = [];
-        if ($action != "") {
-            $tableauQueryString[] = "action=$action";
-        }
-        if ($controleur != "") {
-            $tableauQueryString[] = "controleur=$controleur";
-        }
-        foreach ($query as $name => $value) {
-            $nameURL = rawurlencode($name);
-            $valueURL = rawurlencode($value);
-            $tableauQueryString[] = "$nameURL=$valueURL";
-        }
-        $queryString = !empty($tableauQueryString) ? ("?" . join("&", $tableauQueryString)) : "";
-        $url = "Location: controleurFrontal.php".$queryString;
-        header($url);
+        $generateurUrl = Conteneur::recupererService("generateurUrl");
+        $url = $generateurUrl->generate($nomRoute, $parametres);
+
+        // L'en-tête 'Location' permet d'effectuer une redirection
+        // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Location
+        $header = "Location: ".$url;
+        header($header);
         exit();
     }
 

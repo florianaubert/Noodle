@@ -20,7 +20,7 @@ class ControleurUtilisateur extends ControleurGenerique
     public static function afficherDetail(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger("afficherFormulaireConnexion");
         }
         $utilisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
         self::afficherVue('vueGenerale.php', [
@@ -33,7 +33,7 @@ class ControleurUtilisateur extends ControleurGenerique
     public static function afficherFormulaireCreation(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
+            self::rediriger("acceuil");
         }
         self::afficherVue('vueGenerale.php', [
             "pagetitle" => "Création d'un utilisateur",
@@ -44,12 +44,17 @@ class ControleurUtilisateur extends ControleurGenerique
     public static function creerDepuisFormulaire(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
+            self::rediriger("afficherFormulaireCreation");
         }
         if (self::issetAndNotNull(["login", "prenom", "nom", "mdp", "mdp2", "email"])) {
             if ($_REQUEST["mdp"] !== $_REQUEST["mdp2"]) {
                 MessageFlash::ajouter("warning", "Mots de passe distincts.");
-                self::rediriger("utilisateur", "afficherFormulaireCreation");
+                self::rediriger("afficherFormulaireCreation");
+            }
+            $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
+            if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
+                MessageFlash::ajouter("warning", "Mot de passe non conforme.");
+                self::rediriger("afficherFormulaireCreation");
             }
             $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
             if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
@@ -58,7 +63,7 @@ class ControleurUtilisateur extends ControleurGenerique
             }
             if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
                 MessageFlash::ajouter("warning", "Email non valide");
-                self::rediriger("utilisateur", "afficherFormulaireCreation");
+                self::rediriger("afficherFormulaireCreation");
             }
 
             $utilisateurRepository = new UtilisateurRepository();
@@ -66,7 +71,7 @@ class ControleurUtilisateur extends ControleurGenerique
             $checkUtilisateur = $utilisateurRepository->recuperer($_REQUEST["login"]);
             if($checkUtilisateur) {
                 MessageFlash::ajouter("warning", "Le login est déjà pris.");
-                self::rediriger("utilisateur", "afficherFormulaireCreation");
+                self::rediriger("afficherFormulaireCreation");
             }
 
             $utilisateur = new Utilisateur(
@@ -82,37 +87,37 @@ class ControleurUtilisateur extends ControleurGenerique
                 $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
                 $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
                 MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
-                self::rediriger("utilisateur", "afficherFormulaireConnexion");
+                self::rediriger( "afficherFormulaireConnexion");
             }
             else {
                 MessageFlash::ajouter("warning", "Une erreur est survenue lors de la création de l'utilisateur.");
-                self::rediriger("utilisateur", "afficherFormulaireCreation");
+                self::rediriger("afficherFormulaireCreation");
             }
         } else {
             MessageFlash::ajouter("danger", "Login, nom, prenom, email ou mot de passe manquant.");
-            self::rediriger("utilisateur", "afficherFormulaireCreation");
+            self::rediriger("afficherFormulaireCreation");
         }
     }
 
     public static function afficherFormulaireMiseAJour(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger( "afficherFormulaireConnexion");
         }
         $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         $repository = new UtilisateurRepository();
         $utilisateur = $repository->recuperer($login);
         self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Mise à jour du profil",
-            "cheminVueBody" => "utilisateur/formulaireMiseAJour.php",
             "utilisateur" => $utilisateur,
+            "pagetitle" => "Mise à jour du compte",
+            "cheminVueBody" => "utilisateur/formulaireMiseAJour.php"
         ]);
     }
 
     public static function mettreAJour(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger("afficherFormulaireConnexion");
         }
         if (ControleurUtilisateur::issetAndNotNull(["login", "prenom", "nom", "mdpActuel", "email"])) {
             $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();;
@@ -121,18 +126,23 @@ class ControleurUtilisateur extends ControleurGenerique
 
             if(!$utilisateur) {
                 MessageFlash::ajouter("danger", "L'utilisateur n'existe pas");
-                self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+                self::rediriger("afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
             }
 
             if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
                 MessageFlash::ajouter("warning", "Email non valide");
-                self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+                self::rediriger("afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
             }
 
             if(self::issetAndNotNull(["mdp"]) || self::issetAndNotNull(["mdp2"])) {
                 if(!self::issetAndNotNull(["mdp", "mdp2"])) {
                     MessageFlash::ajouter("warning", "Pour modifier votre mot de passe, vous devez saisir les 2 champs correspondants.");
-                    self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+                    self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
+                }
+                $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
+                if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
+                    MessageFlash::ajouter("warning", "Mot de passe non conforme.");
+                    self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
                 }
                 $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
                 if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
@@ -141,12 +151,12 @@ class ControleurUtilisateur extends ControleurGenerique
                 }
                 else if ($_REQUEST["mdp"] !== $_REQUEST["mdp2"]) {
                     MessageFlash::ajouter("warning", "Mots de passe distincts.");
-                    self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+                    self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
                 }
             }
             if (!MotDePasse::verifier($_REQUEST['mdpActuel'], $utilisateur->getMdpHache())){
                 MessageFlash::ajouter('warning','Ancien mot de passe erroné');
-                ControleurGenerique::rediriger("utilisateur", "afficherFormulaireMiseAJour", ['login' => $login]);
+                ControleurGenerique::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $login]);
             }
 
             $utilisateur->setNom($_REQUEST["nom"]);
@@ -161,27 +171,27 @@ class ControleurUtilisateur extends ControleurGenerique
             $utilisateurRepository->mettreAJour($utilisateur);
 
             MessageFlash::ajouter("success", "L'utilisateur a bien été modifié !");
-            self::rediriger("utilisateur", "afficherDetail");
+            self::rediriger( "afficherDetail");
         } else {
             MessageFlash::ajouter("danger", "Login, nom, prenom, email ou mot de passe actuel manquant.");
-            self::rediriger("utilisateur", "afficherFormulaireMiseAJour");
+            self::rediriger("accueil");
         }
     }
 
     public static function supprimer(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger( "afficherFormulaireConnexion");
         }
         if (!self::issetAndNotNull(["login"])) {
             MessageFlash::ajouter("warning", "Login manquant");
-            self::rediriger("utilisateur", "afficherDetail");
+            self::rediriger("acceuil");
         }
         $login = $_REQUEST["login"];
         $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         if ($login !== $loginConnecte) {
             MessageFlash::ajouter("danger", "Vous ne pouvez supprimer que votre propre compte.");
-            self::rediriger("utilisateur", "afficherDetail");
+            self::rediriger("accueil");
         }
         $repository = new UtilisateurRepository();
         $repository->supprimer([$login]);
@@ -190,13 +200,13 @@ class ControleurUtilisateur extends ControleurGenerique
         $session->supprimer("sauvegarde_mdp");
         ConnexionUtilisateur::deconnecter();
         MessageFlash::ajouter("success", "Votre compte a bien été supprimé!");
-        self::rediriger("utilisateur", "afficherFormulaireConnexion");
+        self::rediriger("accueil");
     }
 
     public static function afficherFormulaireConnexion(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
+            self::rediriger("accueil");
         }
         self::afficherVue('vueGenerale.php', [
             "pagetitle" => "Formulaire de connexion",
@@ -207,34 +217,34 @@ class ControleurUtilisateur extends ControleurGenerique
     public static function connecter(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("sondage", "afficherListeMesSondages");
+            self::rediriger("accueil");
         }
         if (!self::issetAndNotNull(["login", "mdp"])) {
             MessageFlash::ajouter("danger", "Login ou mot de passe manquant.");
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger("afficherFormulaireConnexion");
         }
         $utilisateurRepository = new UtilisateurRepository();
         /** @var Utilisateur $utilisateur */
         $utilisateur = $utilisateurRepository->recupererParClePrimaire([$_REQUEST["login"]]);
         if ($utilisateur == null || !MotDePasse::verifier($_REQUEST["mdp"], $utilisateur->getMdpHache())) {
             MessageFlash::ajouter("danger", "Identifiants incorrects.");
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            self::rediriger("afficherFormulaireConnexion");
         }
 
         ConnexionUtilisateur::connecter($utilisateur->getLogin());
         $session = Session::getInstance();
         $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
         $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
-        self::rediriger("sondage", "afficherListeMesSondages");
+        self::rediriger("accueil");
     }
 
     public static function deconnecter(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
             MessageFlash::ajouter("danger", "Utilisateur non connecté.");
-            self::rediriger("base", "accueil");
+            self::rediriger("acceuil");
         }
         ConnexionUtilisateur::deconnecter();
-        self::rediriger("base", "accueil");
+        self::rediriger("accueil");
     }
 }

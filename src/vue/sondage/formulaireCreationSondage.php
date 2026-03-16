@@ -3,7 +3,7 @@
         <div class="columns is-centered">
             <div class="column is-6 box has-background-black-ter">
                 <p class="is-size-2 has-text-centered has-text-white">Création d'un sondage</p>
-                <form action="controleurFrontal.php" method="post">
+                <form action="<?= $generateurUrl->generate('creerSondage') ?>" method="post">
                     <div class="field">
                         <label class="label is-size-4" for="titre">Titre du sondage</label>
                         <div class="control has-icons-left">
@@ -41,8 +41,7 @@
                             Eviter les week-ends
                         </label>
                     </div>
-                    <input type='hidden' name='action' value='creerSondage'>
-                    <input type='hidden' name='controleur' value='sondage'>
+
                     <div class="buttons is-centered">
                         <button class="button has-background-black is-size-4">
                             <span class="icon is-left"><ion-icon name="add-circle"></ion-icon></span>
