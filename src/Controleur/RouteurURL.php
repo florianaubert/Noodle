@@ -2,13 +2,16 @@
 
 namespace App\Noodle\Controleur;
 
+use App\Noodle\Lib\AttributeRouteControllerLoader;
 use App\Noodle\Lib\Conteneur;
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolver;
 use Symfony\Component\HttpKernel\Controller\ControllerResolver;
 use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\Loader\AttributeDirectoryLoader;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -21,6 +24,7 @@ class RouteurURL
 
         $routes = new RouteCollection();
 
+/*
         $route = new Route(
             path: "/",
             defaults: [
@@ -282,7 +286,11 @@ class RouteurURL
             ],
             methods: [Request::METHOD_GET]
         );
-        $routes->add("afficherSondage", $route);
+        $routes->add("afficherSondage", $route);*/
+
+        $fileLocator = new FileLocator(__DIR__);
+        $attrClassLoader = new AttributeRouteControllerLoader();
+        $routes = (new AttributeDirectoryLoader($fileLocator, $attrClassLoader))->load(__DIR__);
 
         $contexteRequete = (new RequestContext())->fromRequest($requete);
         $generateurUrl = new UrlGenerator($routes, $contexteRequete);

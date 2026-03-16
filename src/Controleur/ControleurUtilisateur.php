@@ -14,9 +14,11 @@ use App\Noodle\Modele\Repository\CreneauRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use DateTime;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurUtilisateur extends ControleurGenerique
 {
+    #[Route(path: '/utilisateur', name:'afficherDetail', methods:["GET"])]
     public static function afficherDetail(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
@@ -30,6 +32,7 @@ class ControleurUtilisateur extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/inscription', name:'afficherFormulaireCreation', methods:["GET"])]
     public static function afficherFormulaireCreation(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
@@ -41,6 +44,7 @@ class ControleurUtilisateur extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/inscription', name:'creerDepuisFormulaire', methods:["POST"])]
     public static function creerDepuisFormulaire(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
@@ -99,6 +103,7 @@ class ControleurUtilisateur extends ControleurGenerique
         }
     }
 
+    #[Route(path: '/utilisateur/{loginUtilisateur}/modifier', name:'afficherFormulaireMiseAJour', methods:["GET"])]
     public static function afficherFormulaireMiseAJour(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
@@ -114,6 +119,7 @@ class ControleurUtilisateur extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/utilisateur/{loginUtilisateur}/modifier', name:'mettreAJour', methods:["POST"])]
     public static function mettreAJour(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
@@ -178,6 +184,7 @@ class ControleurUtilisateur extends ControleurGenerique
         }
     }
 
+    #[Route(path: '/utilisateur/supprimer', name:'supprimer', methods:["GET"])]
     public static function supprimer(): void
     {
         if(!ConnexionUtilisateur::estConnecte()) {
@@ -203,6 +210,7 @@ class ControleurUtilisateur extends ControleurGenerique
         self::rediriger("accueil");
     }
 
+    #[Route(path: '/connexion', name:'afficherFormulaireConnexion', methods:["GET"])]
     public static function afficherFormulaireConnexion(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
@@ -214,6 +222,7 @@ class ControleurUtilisateur extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/connexion', name:'connecter', methods:["POST"])]
     public static function connecter(): void
     {
         if(ConnexionUtilisateur::estConnecte()) {
@@ -238,6 +247,7 @@ class ControleurUtilisateur extends ControleurGenerique
         self::rediriger("accueil");
     }
 
+    #[Route(path: '/deconnexion', name:'deconnecter', methods:["GET"])]
     public static function deconnecter(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
