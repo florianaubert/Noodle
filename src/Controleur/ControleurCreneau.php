@@ -12,9 +12,11 @@ use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use DateTime;
 use http\Message;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurCreneau extends ControleurGenerique
 {
+    #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'afficherFormulaireCreationCreneau', methods:["GET"])]
     public static function afficherFormulaireCreationCreneau($idSondage): void {
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger( "afficherFormulaireConnexion");
@@ -36,6 +38,7 @@ class ControleurCreneau extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'creerCreneau', methods:["POST"])]
     public static function creerCreneau($idSondage): void {
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger( "afficherFormulaireConnexion");
@@ -70,6 +73,7 @@ class ControleurCreneau extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'afficherFormulaireInscriptionCreneau', methods:["GET"])]
     public static function afficherFormulaireInscriptionCreneau($idSondage, $dateEtHoraireCreneau): void {
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger( "afficherFormulaireConnexion");
@@ -102,6 +106,7 @@ class ControleurCreneau extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'renseignerDisponibilites', methods:["POST"])]
     public static function renseignerDisponibilites($idSondage, $dateEtHoraireCreneau) : void {
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger( "afficherFormulaireConnexion");
@@ -152,6 +157,7 @@ class ControleurCreneau extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/supprimer', name:'supprimerCreneau', methods:["GET"])]
     public static function supprimerCreneau($idSondage, $dateEtHoraireCreneau): void {
         if(!ConnexionUtilisateur::estConnecte()) {
             self::rediriger( "afficherFormulaireConnexion");

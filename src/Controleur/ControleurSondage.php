@@ -15,9 +15,11 @@ use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use DateTime;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurSondage extends ControleurGenerique
 {
+    #[Route(path: '/sondage/{codeSondage}', name: 'afficherSondage', requirements: ["codeSondage" => ".+"], methods: ["GET"])]
     public static function afficherSondage($codeSondage): void
     {
         $sondageRepository = new SondageRepository();
@@ -95,6 +97,7 @@ class ControleurSondage extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/utilisateurs/{loginUtilisateur}/sondages', name:'afficherListeMesSondages', methods:["GET"])]
     public static function afficherListeMesSondages($loginUtilisateur): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -121,6 +124,7 @@ class ControleurSondage extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/nouveau', name:'afficherFormulaireCreationSondage', methods:["GET"])]
     public static function afficherFormulaireCreationSondage(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -132,6 +136,7 @@ class ControleurSondage extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/nouveau', name:'creerSondage', methods:["POST"])]
     public static function creerSondage(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -197,6 +202,7 @@ class ControleurSondage extends ControleurGenerique
         }
     }
 
+    #[Route(path: '/sondages/{idSondage}/modifier', name:'afficherFormulaireMiseAJourSondage', methods:["GET"])]
     public static function afficherFormulaireMiseAJourSondage($idSondage): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -220,6 +226,7 @@ class ControleurSondage extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/modifier', name:'mettreAJourSondage', methods:["POST"])]
     public static function mettreAJourSondage($idSondage): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -276,6 +283,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/supprimer', name:'supprimerSondage', methods:["GET"])]
     public static function supprimerSondage($idSondage): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -297,6 +305,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/reinitialiser', name:'reinitialiserSondage', methods:["GET"])]
     public static function reinitialiserSondage($idSondage): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -331,6 +340,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'afficherFormulaireAjoutMembre', methods:["GET"])]
     public static function afficherFormulaireAjoutMembre(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -370,6 +380,7 @@ class ControleurSondage extends ControleurGenerique
         ]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'ajouterMembre', methods:["POST"])]
     public static function ajouterMembre(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -413,6 +424,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/quitter', name:'quitterSondage', methods:["GET"])]
     public static function quitterSondage(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -460,6 +472,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger("sondage", "afficherListeMesSondages");
     }
 
+    #[Route(path: '/sondages/{idSondage}/membres/{login}/supprimer', name:'supprimerMembre', methods:["GET"])]
     public static function supprimerMembre(): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -509,6 +522,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoire', methods:["GET"])]
     public static function changerPresenceObligatoire($idSondage, $login): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -553,6 +567,7 @@ class ControleurSondage extends ControleurGenerique
         self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
+    #[Route(path: '/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministration', methods:["GET"])]
     public static function changerDroitsAdministration($idSondage, $login): void
     {
         if (!ConnexionUtilisateur::estConnecte()) {

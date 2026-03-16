@@ -20,7 +20,7 @@ $assistantUrl = Conteneur::recupererService("assistantUrl");
     <title><?= htmlspecialchars($pagetitle) ?></title>
     <link rel="stylesheet" href="<?=$assistantUrl->getAbsoluteUrl('../ressources/css/bulma.min.css')?>">
     <link rel="stylesheet" href="<?=$assistantUrl->getAbsoluteUrl('../ressources/css/styles.css')?>">
-    <script type="text/javascript" src="../ressources/js/bulma.js" defer></script>
+    <script type="text/javascript" src="<?= $assistantUrl->getAbsoluteUrl('../ressources/js/bulma.js') ?>" defer></script>
 </head>
 <body>
     <section class="hero is-fullheight">
