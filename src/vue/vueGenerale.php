@@ -1,8 +1,15 @@
 <?php
 
-/** @var string $pagetitle */
-
 use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\Conteneur;
+use Symfony\Component\HttpFoundation\UrlHelper;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+
+/** @var string $pagetitle */
+/** @var UrlGenerator $generateurUrl */
+$generateurUrl = Conteneur::recupererService("generateurUrl");
+/** @var UrlHelper $assistantUrl */
+$assistantUrl = Conteneur::recupererService("assistantUrl");
 
 ?>
 <!DOCTYPE html>
@@ -11,8 +18,8 @@ use App\Noodle\Lib\ConnexionUtilisateur;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($pagetitle) ?></title>
-    <link rel="stylesheet" href="../ressources/css/bulma.min.css">
-    <link rel="stylesheet" href="../ressources/css/styles.css">
+    <link rel="stylesheet" href="<?=$assistantUrl->getAbsoluteUrl('../ressources/css/bulma.min.css')?>">
+    <link rel="stylesheet" href="<?=$assistantUrl->getAbsoluteUrl('../ressources/css/styles.css')?>">
     <script type="text/javascript" src="../ressources/js/bulma.js" defer></script>
 </head>
 <body>
@@ -30,27 +37,27 @@ use App\Noodle\Lib\ConnexionUtilisateur;
                     </div>
                     <div id="navSite" class="navbar-menu">
                         <div class="navbar-start">
-                            <a href="controleurFrontal.php?action=accueil&controleur=base" class="navbar-item">Accueil</a>
+                            <a href="<?= $generateurUrl->generate('accueil')?>" class="navbar-item">Accueil</a>
                             <?php
                             if (ConnexionUtilisateur::estConnecte()) {?>
-                                <a href="controleurFrontal.php?action=afficherListeMesSondages&controleur=sondage"
+                                <a href="<?= $generateurUrl->generate('afficherListeMesSondages', ['loginUtilisateur' => ConnexionUtilisateur::getLoginUtilisateurConnecte()]) ?>"
                                    class="navbar-item">
                                     Mes sondages
                                 </a>
-                                <a href="controleurFrontal.php?action=afficherDetail&controleur=utilisateur"
+                                <a href="<?= $generateurUrl->generate('afficherDetail') ?>"
                                    class="navbar-item">
                                     Mon compte
                                 </a>
-                                <a href="controleurFrontal.php?action=deconnecter&controleur=utilisateur"
+                                <a href="<?= $generateurUrl->generate('deconnecter') ?>"
                                    class="navbar-item">
                                     Se déconnecter
                                 </a>
                             <?php } else { ?>
-                                <a href="controleurFrontal.php?action=afficherFormulaireConnexion&controleur=utilisateur"
+                                <a href="<?= $generateurUrl->generate('afficherFormulaireConnexion') ?>"
                                    class="navbar-item">
                                     Se connecter
                                 </a>
-                                <a href="controleurFrontal.php?action=afficherFormulaireCreation&controleur=utilisateur"
+                                <a href="<?= $generateurUrl->generate('afficherFormulaireCreation') ?>"
                                    class="navbar-item">
                                     S'inscrire
                                 </a>

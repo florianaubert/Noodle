@@ -59,12 +59,12 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
                         <div class="buttons is-centered mt-2">
                             <?php if ($sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                             <a class="button is-link"
-                                href="controleurFrontal.php?action=afficherFormulaireMiseAJourSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                href="<?= $generateurUrl->generate('afficherFormulaireMiseAJourSondage', ['idSondage' => $sondage->getId()]) ?>">
                                 <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                                 <span>Editer</span>
                             </a>
                             <a class="button is-warning"
-                                href="controleurFrontal.php?action=reinitialiserSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                href="<?= $generateurUrl->generate('reinitialiserSondage', ['idSondage' => $sondage->getId()]) ?>">
                                 <span class="icon is-left"><ion-icon name="refresh"></ion-icon></span>
                                 <span>Réinitialiser</span>
                             </a>
@@ -72,7 +72,7 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
     }?>
                             <?php if ($sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                             <a class="button is-danger"
-                                href="controleurFrontal.php?action=supprimerSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                href="<?= $generateurUrl->generate('supprimerSondage', ['idSondage' => $sondage->getId()]) ?>">
                                 <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                                 <span>Supprimer</span>
                             </a>
@@ -80,7 +80,7 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
     }
     else { ?>
                             <a class="button is-danger"
-                                href="controleurFrontal.php?action=quitterSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                href="<?= $generateurUrl->generate('quitterSondage', ['idSondage' => $sondage->getId()]) ?>">
                                 <span class="icon is-left"><ion-icon name="person-remove"></ion-icon></span>
                                 <span>Quitter</span>
                             </a>
@@ -98,7 +98,7 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
                                     </strong></p>
                                 <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                 <a class="button has-background-black has-text-white-ter is-size-4"
-                                    href="controleurFrontal.php?action=afficherFormulaireCreationCreneau&controleur=creneau&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                    href="<?= $generateurUrl->generate('afficherFormulaireCreationCreneau', ['idSondage' => $sondage->getId()]) ?>">
                                     <span class="icon is-left"><ion-icon name="add-circle"></ion-icon></span>
                                     <span>Proposer un créneau</span>
                                 </a>
@@ -171,13 +171,13 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
                                         <div class="buttons">
                                             <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                             <a class="icon-container"
-                                                href="controleurFrontal.php?action=afficherFormulaireInscriptionCreneau&controleur=creneau&idSondage=<?= rawurlencode($sondage->getId())?>&dateEtHoraireCreneau=<?= rawurlencode($creneau->getDateEtHoraire()->format('Y-m-d H:i'))?>">
+                                                href="<?= $generateurUrl->generate('afficherFormulaireInscriptionCreneau', ['idSondage' => $sondage->getId(), 'dateEtHoraireCreneau' => $creneau->getDateEtHoraire()->format('Y-m-d H:i')]) ?>">
                                                 <span class="icon is-right has-text-link"><ion-icon
                                                         name="<?= $estDispoPourConnecte ? "settings" : "person-add"?>"></ion-icon></span>
                                             </a>
                                             <?php if ($sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                             <a class="delete"
-                                                href="controleurFrontal.php?action=supprimerCreneau&controleur=creneau&idSondage=<?= rawurlencode($sondage->getId())?>&dateEtHoraireCreneau=<?= rawurlencode($creneau->getDateEtHoraire()->format('Y-m-d H:i'))?>"></a>
+                                                href="<?= $generateurUrl->generate('supprimerCreneau', ['idSondage' => $sondage->getId(), 'dateEtHoraireCreneau' => $creneau->getDateEtHoraire()->format('Y-m-d H:i')]) ?>"></a>
                                             <?php
         }?>
                                             <?php
@@ -198,7 +198,7 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
                                         </strong></p>
                                     <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                     <a class="button has-background-black has-text-white-ter is-size-4"
-                                        href="controleurFrontal.php?action=afficherFormulaireAjoutMembre&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>">
+                                        href="<?= $generateurUrl->generate('afficherFormulaireAjoutMembre', ['idSondage' => $sondage->getId()]) ?>">
                                         <span class="icon is-left"><ion-icon name="person-add"></ion-icon></span>
                                         <span>Ajouter un membre</span>
                                     </a>
@@ -244,14 +244,14 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
                                             <div class="buttons">
                                                 <?php if (ConnexionUtilisateur::estConnecte() && $sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) { ?>
                                                 <a class="icon-container"
-                                                    href="controleurFrontal.php?action=changerPresenceObligatoire&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>&login=<?= rawurlencode($invitation->getUtilisateur()->getLogin())?>&presenceRequise=<?= $invitation->presenceRequise() ? 0 : 1?>">
+                                                    href="<?= $generateurUrl->generate('changerPresenceObligatoire', ['idSondage' => $sondage->getId(), 'login' => $invitation->getUtilisateur()->getLogin(), 'presenceRequise' => $invitation->presenceRequise() ? 0 : 1]) ?>">
                                                     <span class="icon is-right <?= $invitation->presenceRequise() ? "has-text-danger" : "has-text-primary"?>"><ion-icon
-                                                            name="<?= $invitation->presenceRequise() ? " lock-closed"
+                                                            name="<?= $invitation->presenceRequise() ? "lock-closed"
                                                             : "lock-open"?>"></ion-icon></span>
                                                 </a>
                                                 <?php if ($sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte()) && !ConnexionUtilisateur::estUtilisateur($invitation->getUtilisateur()->getLogin())) { ?>
                                                 <a class="icon-container"
-                                                    href="controleurFrontal.php?action=changerDroitsAdministration&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>&login=<?= rawurlencode($invitation->getUtilisateur()->getLogin())?>&estAdministrateur=<?= $invitation->estAdministrateur() ? 0 : 1?>">
+                                                    href="<?= $generateurUrl->generate('changerDroitsAdministration', ['idSondage' => $sondage->getId(), 'login' => $invitation->getUtilisateur()->getLogin(), 'estAdministrateur' => $invitation->estAdministrateur() ? 0 : 1]) ?>">
                                                     <span class="icon is-right <?= $invitation->estAdministrateur() ? "has-text-danger" : "has-text-warning"?> "><ion-icon
                                                             name="key"></ion-icon></span>
                                                 </a>
@@ -259,7 +259,7 @@ $nbPersonnesMinimumHTML = htmlspecialchars($sondage->getMinimumParticipants());
         }?>
                                                 <?php if (!ConnexionUtilisateur::estUtilisateur($invitation->getUtilisateur()->getLogin()) && (!$sondage->estAdministrateur($invitation->getUtilisateur()->getLogin()) || $sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte()))) { ?>
                                                 <a class="delete"
-                                                    href="controleurFrontal.php?action=supprimerMembre&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId())?>&login=<?= rawurlencode($invitation->getUtilisateur()->getLogin())?>"></a>
+                                                    href="<?= $generateurUrl->generate('supprimerMembre', ['idSondage' => $sondage->getId(), 'login' => $invitation->getUtilisateur()->getLogin()]) ?>"></a>
                                                 <?php
         }?>
                                                 <?php

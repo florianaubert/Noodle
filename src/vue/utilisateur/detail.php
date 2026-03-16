@@ -1,6 +1,7 @@
 <?php
 /** @var Utilisateur $utilisateur */
 
+use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Utilisateur;
 
 $loginHTML = htmlspecialchars($utilisateur->getLogin());
@@ -58,12 +59,12 @@ $emailhtml = htmlspecialchars($utilisateur->getEmail());
                     </div>
                     <div class="buttons is-centered mt-5">
                         <a class="button is-link"
-                            href="controleurFrontal.php?action=afficherFormulaireMiseAJour&controleur=utilisateur">
+                            href="<?= $generateurUrl->generate('afficherFormulaireMiseAJour', ['loginUtilisateur' => ConnexionUtilisateur::getLoginUtilisateurConnecte()]) ?>">
                             <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                             <span>Mettre à jour le compte</span>
                         </a>
                         <a class="button is-danger"
-                            href="controleurFrontal.php?action=supprimer&controleur=utilisateur&login=<?= $loginURL ?>">
+                            href="<?= $generateurUrl->generate('supprimer', ['login' => $utilisateur->getLogin()]) ?>">
                             <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                             <span>Supprimer le compte</span>
                         </a>

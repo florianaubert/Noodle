@@ -10,7 +10,7 @@ use App\Noodle\Lib\ConnexionUtilisateur;
                 <p>Bienvenue sur <strong>Noodle</strong>!</p>
                 <?php if (ConnexionUtilisateur::estConnecte()) { ?>
                     <div class="has-text-centered mt-3">
-                        <a class="button has-background-black is-size-3" href="controleurFrontal.php?action=afficherListeMesSondages&controleur=sondage">
+                        <a class="button has-background-black is-size-3" href="<?= $generateurUrl->generate('afficherListeMesSondages', ['loginUtilisateur' => ConnexionUtilisateur::getLoginUtilisateurConnecte()]) ?>">
                             <span class="icon is-left"><ion-icon name="eye"></ion-icon></span>
                             <span>Consulter mes sondages</span>
                         </a>
@@ -18,8 +18,8 @@ use App\Noodle\Lib\ConnexionUtilisateur;
                 <?php } else { ?>
                     <p>
                         Pour créer des sondages, commencez par vous
-                        <a href="controleurFrontal.php?action=afficherFormulaireConnexion&controleur=utilisateur">connecter</a>
-                        ou par <a href="controleurFrontal.php?action=afficherFormulaireCreation&controleur=utilisateur">créer un compte</a>!
+                        <a href="<?= $generateurUrl->generate('afficherFormulaireConnexion') ?>">connecter</a>
+                        ou par <a href="<?= $generateurUrl->generate('afficherFormulaireCreation') ?>">créer un compte</a>!
                     </p>
                 <?php } ?>
             </div>

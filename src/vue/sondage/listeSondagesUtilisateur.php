@@ -16,7 +16,7 @@ use App\Noodle\Modele\DataObject\Sondage;
             <div class='column is-6'>
                 <div class="has-text-centered">
                     <a class="button has-background-black has-text-white-ter is-size-4"
-                        href="controleurFrontal.php?action=afficherFormulaireCreationSondage&controleur=sondage">
+                        href="<?= $generateurUrl->generate('afficherFormulaireCreationSondage') ?>">
                         <span class="icon is-left"><ion-icon name="add-circle"></ion-icon></span>
                         <span>Créer un sondage</span>
                     </a>
@@ -47,21 +47,21 @@ use App\Noodle\Modele\DataObject\Sondage;
                             <div class="media-right">
                                 <div class="buttons">
                                     <a class="icon-container"
-                                        href="controleurFrontal.php?action=afficherSondage&controleur=sondage&codeSondage=<?= rawurlencode($sondage->getCodeSecret()) ?>">
+                                        href="<?= $generateurUrl->generate('afficherSondage', ['codeSondage' => $sondage->getCodeSecret()]) ?>">
                                         <span class="icon"><ion-icon name="eye"></ion-icon></span>
                                     </a>
                                     <?php
                                     if ($sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
                                         ?>
                                         <a class="icon-container"
-                                            href="controleurFrontal.php?action=afficherFormulaireMiseAJourSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId()) ?>">
+                                            href="<?= $generateurUrl->generate('afficherFormulaireMiseAJourSondage', ['idSondage' => $sondage->getId()]) ?>">
                                             <span class="icon"><ion-icon name="pencil"></ion-icon></span>
                                         </a>
                                         <a class="delete"
-                                            href="controleurFrontal.php?action=supprimerSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId()) ?>"></a>
+                                            href="<?= $generateurUrl->generate('supprimerSondage', ['idSondage' => $sondage->getId()]) ?>"></a>
                                     <?php } else { ?>
                                         <a class="icon-container"
-                                            href="controleurFrontal.php?action=quitterSondage&controleur=sondage&idSondage=<?= rawurlencode($sondage->getId()) ?>">
+                                            href="<?= $generateurUrl->generate('quitterSondage', ['idSondage' => $sondage->getId()]) ?>">
                                             <span class="icon"><ion-icon name="person-remove"></ion-icon></span>
                                         </a>
                                     <?php } ?>
