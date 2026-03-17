@@ -85,9 +85,7 @@ class ControleurSondage extends ControleurGenerique
 
         $utilisateursInvites = array_map(fn($invitation) => (new UtilisateurRepository())->recupererParClePrimaire([$invitation->getUtilisateur()->getLogin()]), $invitations);
 
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => $sondage->getTitre(),
-            "cheminVueBody" => "sondage/sondage.php",
+        return self::afficherTwig('sondage/sondage.html.twig', [
             "sondage" => $sondage,
             "creneaux" => $creneaux,
             "invitations" => $invitations,
@@ -106,7 +104,7 @@ class ControleurSondage extends ControleurGenerique
         }
         if ($loginUtilisateur != ConnexionUtilisateur::getLoginUtilisateurConnecte()) {
             MessageFlash::ajouter("danger", "Vous devez être le titulaire du compte pour accéder à cette page.");
-            return self::rediriger( "acceuil");
+            return self::rediriger( "accueil");
         }
         $repository = new SondageRepository();
         $sondages = $repository->recupererSondagesUtilisateur($loginUtilisateur);
@@ -117,11 +115,9 @@ class ControleurSondage extends ControleurGenerique
             $invitationsParSondage[$sondage->getId()] = $invitationRepository->recupererParSondage($sondage->getId());
         }
 
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Liste des sondages de $loginUtilisateur",
-            "cheminVueBody" => "sondage/listeSondagesUtilisateur.php",
-            "sondages" => $sondages,
-            "invitationsParSondage" => $invitationsParSondage
+        return self::afficherTwig('sondage/listeSondagesUtilisateur.html.twig', [
+            'sondages' => $sondages,
+            'invitationsParSondage' => $invitationsParSondage
         ]);
     }
 
@@ -131,10 +127,7 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Ajout d'un sondage",
-            "cheminVueBody" => "sondage/formulaireCreationSondage.php",
-        ]);
+        return self::afficherTwig('sondage/creationSondage.html.twig');
     }
 
     #[Route(path: '/sondages/nouveau', name:'creerSondage', methods:["POST"])]
@@ -162,11 +155,11 @@ class ControleurSondage extends ControleurGenerique
         $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
         if ($dureeMinutesEvenement < 5) {
             MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
-            return self::rediriger("sondage", "afficherFormulaireCreationSondage");
+            return self::rediriger( "afficherFormulaireCreationSondage");
         }
         if ($minimumParticipants < 1) {
             MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger("sondage", "afficherFormulaireCreationSondage");
+            return self::rediriger( "afficherFormulaireCreationSondage");
         }
 
         $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
@@ -220,11 +213,7 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Modification d'un sondage",
-            "cheminVueBody" => "sondage/formulaireMiseAJourSondage.php",
-            "sondage" => $sondage
-        ]);
+        return self::afficherTwig('sondage/modificationSondage.html.twig', ['sondage' => $sondage]);
     }
 
     #[Route(path: '/sondages/{idSondage}/modifier', name:'mettreAJourSondage', methods:["POST"])]
@@ -269,11 +258,11 @@ class ControleurSondage extends ControleurGenerique
         $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
         if ($dureeMinutesEvenement < 5) {
             MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
-            return self::rediriger("sondage", "afficherListeMesSondages");
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
         if ($minimumParticipants < 1) {
             MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger("sondage", "afficherListeMesSondages");
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
         $sondage->setTitre($_REQUEST["titre"]);
         $sondage->setDureeMinutesEvenement($dureeMinutesEvenement);
@@ -345,21 +334,21 @@ class ControleurSondage extends ControleurGenerique
     public static function afficherFormulaireAjoutMembre(): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger("utilisateur", "afficherFormulaireConnexion");
+            return self::rediriger( "afficherFormulaireConnexion");
         }
         if (!self::issetAndNotNull(["idSondage"])) {
             MessageFlash::ajouter("danger", "Identifiant du sondage manquant");
-            return self::rediriger("base", "accueil");
+            return self::rediriger( "accueil");
         }
         $repository = new SondageRepository();
         $sondage = $repository->recuperer($_REQUEST["idSondage"]);
         if (!$sondage) {
             MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger("base", "accueil");
+            return self::rediriger( "accueil");
         }
         if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas ajouter de membre à ce sondage.");
-            return self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
         $utilisateurRepository = new UtilisateurRepository();
@@ -370,14 +359,12 @@ class ControleurSondage extends ControleurGenerique
 
         if (empty($filtredUtilisateurs)) {
             MessageFlash::ajouter("warning", "Il n'est pas possible d'inviter plus de membres à ce sondage.");
-            return self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Ajout d'un membre",
-            "cheminVueBody" => "sondage/formulaireAjoutMembreSondage.php",
-            "sondage" => $sondage,
-            "utilisateurs" => $filtredUtilisateurs
+        return self::afficherTwig('sondage/ajoutMembreSondage.html.twig', [
+            'sondage' => $sondage,
+            'utilisateurs' => $filtredUtilisateurs
         ]);
     }
 
@@ -448,11 +435,11 @@ class ControleurSondage extends ControleurGenerique
 
         if (!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous n'êtes pas invité à ce sondage");
-            return self::rediriger("sondage", "afficherListeMesSondages");
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
         }
         if ($sondage->estProprietaire($utilisateur->getLogin())) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas quitter ce sondage");
-            return self::rediriger("sondage", "afficherListeMesSondages");
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
         }
 
         if ((new InvitationRepository())->supprimer([$utilisateur->getLogin(), $sondage->getId()])) {
@@ -470,7 +457,7 @@ class ControleurSondage extends ControleurGenerique
         } else {
             MessageFlash::ajouter("warning", "Une erreur est survenue.");
         }
-        return self::rediriger("sondage", "afficherListeMesSondages");
+        return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{login}/supprimer', name:'supprimerMembre', methods:["GET"])]

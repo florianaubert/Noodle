@@ -7,6 +7,7 @@ use App\Noodle\Lib\MessageFlash;
 use JetBrains\PhpStorm\NoReturn;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Twig\Environment;
 
 abstract class ControleurGenerique {
 
@@ -31,11 +32,7 @@ abstract class ControleurGenerique {
 
     public static function afficherErreur($messageErreur = "", $statusCode = 400): Response
     {
-        $response =  self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Problème",
-            "cheminVueBody" => "erreur.php",
-            "messageErreur" => $messageErreur
-        ]);
+        $response =  self::afficherTwig('erreur.html.twig', ['messageErreur' => $messageErreur]);
         $response->setStatusCode($statusCode);
         return $response;
     }
@@ -47,5 +44,14 @@ abstract class ControleurGenerique {
             }
         }
         return true;
+    }
+
+    protected static function afficherTwig(string $cheminVue, array $parametres = []): Response
+    {
+        /** @var Environment $twig */
+        $twig = Conteneur::recupererService("twig");
+        $parametres["messagesFlash"] = MessageFlash::lireTousMessages();
+        $corpsReponse = $twig->render($cheminVue, $parametres);
+        return new Response($corpsReponse);
     }
 }
