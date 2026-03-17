@@ -32,11 +32,7 @@ class ControleurCreneau extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage!");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Ajout d'un créneau",
-            "cheminVueBody" => "creneau/formulaireCreationCreneau.php",
-            "sondage" => $sondage,
-        ]);
+        return self::afficherTwig('creneau/creationCreneau.html.twig', ['sondage' => $sondage]);
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'creerCreneau', methods:["POST"])]
@@ -95,14 +91,12 @@ class ControleurCreneau extends ControleurGenerique
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
         $disponibilite = $creneau->getDisponibiliteUtilisateur(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+        $typeDispo = $disponibilite !== null ? $disponibilite->getType() : null;
         $dureeMinutes = $sondage->getDureeMinutesEvenement() ?? 0;
-        return self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Inscription à un créneau",
-            "cheminVueBody" => "creneau/formulaireInscriptionCreneau.php",
+        return self::afficherTwig('creneau/inscriptionCreneau.html.twig', [
             "sondage" => $sondage,
             "creneau" => $creneau,
-            "disponibilite" => $disponibilite,
-            "dateDebut" => $dateEtHoraireCreneau,
+            "typeDispo" => $typeDispo,
             "dateFin" => (new DateTime($dateEtHoraireCreneau))->modify("+{$dureeMinutes} minutes"),
         ]);
     }

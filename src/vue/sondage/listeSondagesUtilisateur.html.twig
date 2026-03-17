@@ -1,0 +1,69 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Mes Sondages{% endblock %}
+
+{% block content %}
+    <div class="hero-body pt-0 mt-5 is-align-items-stretch">
+        <div class="container">
+            <div class="has-text-centered is-size-2 has-text-white-ter">
+                <p>Mes sondages ({{ sondages|length }})</p>
+            </div>
+            <div class='columns is-centered mt-2'>
+                <div class='column is-6'>
+                    <div class="has-text-centered">
+                        <a class="button has-background-black has-text-white-ter is-size-4"
+                           href="{{ route('afficherFormulaireCreationSondage') }}">
+                            <span class="icon is-left"><ion-icon name="add-circle"></ion-icon></span>
+                            <span>Créer un sondage</span>
+                        </a>
+                    </div>
+                    <div class="mt-5">
+                        {% for sondage in sondages %}
+                        <div class="box media has-background-black has-text-white-ter">
+                            <div class="media-content">
+                                <div class="is-size-3">{{ sondage.titre }}</div>
+                                <div>
+                                    <div class="has-text-left is-size-5">
+                                        <span class="icon"><ion-icon name="time"></ion-icon></span>
+                                        <span>Durée de l'événement à planifier :
+                                            {{ sondage.dureeMinutesEvenement }} minutes</span>
+                                    </div>
+                                    <div class="has-text-left is-size-5 mt-2">
+                                        <span class="icon"><ion-icon name="person"></ion-icon></span>
+                                        {% for invitation in invitationsParSondage[sondage.id] %}
+                                        <span
+                                                class="liste-membre-item has-background-grey">{{ invitation.utilisateur.prenom|first ~ invitation.utilisateur.nom|first }}
+                                        </span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="media-right">
+                                <div class="buttons">
+                                    <a class="icon-container"
+                                       href="{{ route('afficherSondage', {'codeSondage': sondage.codeSecret}) }}">
+                                        <span class="icon"><ion-icon name="eye"></ion-icon></span>
+                                    </a>
+                                    {% if sondage.estProprietaire(idUtilisateur) %}
+                                    <a class="icon-container"
+                                       href="{{ route('afficherFormulaireMiseAJourSondage', {'idSondage': sondage.id}) }}">
+                                        <span class="icon"><ion-icon name="pencil"></ion-icon></span>
+                                    </a>
+                                    <a class="delete"
+                                       href="{{ route('supprimerSondage', {'idSondage' : sondage.id}) }}"></a>
+                                    {% else %}
+                                    <a class="icon-container"
+                                       href="{{ route('quitterSondage', {'idSondage' : sondage.id}) }}">
+                                        <span class="icon"><ion-icon name="person-remove"></ion-icon></span>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

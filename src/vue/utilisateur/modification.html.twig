@@ -1,21 +1,14 @@
-<?php
+{% extends "base.html.twig" %}
 
-/** @var Utilisateur $utilisateur */
+{% block title %}Modification{% endblock %}
 
-use App\Noodle\Modele\DataObject\Utilisateur;
-
-$loginHTML = htmlspecialchars($utilisateur->getLogin());
-$prenomHTML = htmlspecialchars($utilisateur->getPrenom());
-$nomHTML = htmlspecialchars($utilisateur->getNom());
-$emailHTML = htmlspecialchars($utilisateur->getEmail());
-?>
-
-<div class="hero-body pt-0 mt-0">
-    <div class="container">
-        <div class="columns is-centered">
-            <div class="column is-8 box has-background-black-ter">
-                <p class="is-size-2 has-text-centered has-text-white">Mise à jour du profil</p>
-                <form action="<?= $generateurUrl->generate('mettreAJour', ["loginUtilisateur" => $loginHTML]) ?>" method="post">
+{% block content %}
+    <div class="hero-body pt-0 mt-0">
+        <div class="container">
+            <div class="columns is-centered">
+                <div class="column is-8 box has-background-black-ter">
+                    <p class="is-size-2 has-text-centered has-text-white">Mise à jour du profil</p>
+                    <form action="{{ route('mettreAJour', {"loginUtilisateur" : utilisateur.login}) }}" method="post">
                     <div class="field">
                         <label class="label is-size-4" for="mdpActuel">Afin de confirmer votre identité, saissisez votre mot de passe actuel</label>
                         <div class="control has-icons-left">
@@ -29,7 +22,7 @@ $emailHTML = htmlspecialchars($utilisateur->getEmail());
                                 <label class="label is-size-4" for="login">Nom d'utilisateur</label>
                                 <div class="control has-icons-left">
                                     <input id="login" name="login" class="input is-large has-background-black" type="text"
-                                           placeholder="rlebreton" minlength="3" maxlength="30" value="<?=$loginHTML?>" readonly>
+                                           placeholder="rlebreton" minlength="3" maxlength="30" value="{{ utilisateur.login }}" readonly>
                                     <span class="icon is-left"><ion-icon name="person"></ion-icon></span>
                                 </div>
                             </div>
@@ -37,7 +30,7 @@ $emailHTML = htmlspecialchars($utilisateur->getEmail());
                                 <label class="label is-size-4" for="email">Email</label>
                                 <div class="control has-icons-left">
                                     <input id="email" name="email" class="input is-large" type="email"
-                                           placeholder="rlebreton@yopmail.com" maxlength="255" value="<?=$emailHTML?>" required>
+                                           placeholder="rlebreton@yopmail.com" maxlength="255" value="{{ utilisateur.email }}" required>
                                     <span class="icon is-small is-left"><ion-icon name="mail"></ion-icon></span>
                                 </div>
                             </div>
@@ -49,7 +42,7 @@ $emailHTML = htmlspecialchars($utilisateur->getEmail());
                                 <label class="label is-size-4" for="prenom">Prénom</label>
                                 <div class="control has-icons-left">
                                     <input id="prenom" name="prenom" class="input is-large" type="text" placeholder="Romain"
-                                           minlength="1" maxlength="30" value="<?=$prenomHTML?>" required>
+                                           minlength="1" maxlength="30" value="{{ utilisateur.prenom }}" required>
                                     <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
                                 </div>
                             </div>
@@ -57,7 +50,7 @@ $emailHTML = htmlspecialchars($utilisateur->getEmail());
                                 <label class="label is-size-4" for="nom">Nom</label>
                                 <div class="control has-icons-left">
                                     <input id="nom" name="nom" class="input is-large" type="text" placeholder="Lebreton"
-                                           minlength="1" maxlength="30" value="<?=$nomHTML?>" required>
+                                           minlength="1" maxlength="30" value="{{ utilisateur.nom }}" required>
                                     <span class="icon is-left"><ion-icon name="document"></ion-icon></span>
                                 </div>
                             </div>
@@ -93,8 +86,9 @@ $emailHTML = htmlspecialchars($utilisateur->getEmail());
                             <span>Sauvegarder</span>
                         </button>
                     </div>
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
+{% endblock %}
