@@ -4,7 +4,6 @@ namespace App\Noodle\Controleur;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
-use App\Noodle\Modele\Repository\UtilisateurRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\UtilisateurService;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,11 +14,16 @@ class ControleurUtilisateur extends ControleurGenerique
     #[Route(path: '/utilisateur', name:'afficherDetail', methods:["GET"])]
     public static function afficherDetail(): Response
     {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger("afficherFormulaireConnexion");
+        try {
+            if (!ConnexionUtilisateur::estConnecte()) {
+                return self::rediriger("afficherFormulaireConnexion");
+            }
+            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParId(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            return self::afficherTwig("utilisateur/detail.html.twig", ['utilisateur' => $utilisateur]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("accueil");
         }
-        $utilisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
-        return self::afficherTwig("utilisateur/detail.html.twig", ['utilisateur' => $utilisateur]);
     }
 
     #[Route(path: '/inscription', name:'afficherFormulaireCreation', methods:["GET"])]
@@ -56,13 +60,16 @@ class ControleurUtilisateur extends ControleurGenerique
     #[Route(path: '/utilisateur/{loginUtilisateur}/modifier', name:'afficherFormulaireMiseAJour', methods:["GET"])]
     public static function afficherFormulaireMiseAJour(): Response
     {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+        try {
+            if (!ConnexionUtilisateur::estConnecte()) {
+                return self::rediriger("afficherFormulaireConnexion");
+            }
+            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParId(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            return self::afficherTwig('utilisateur/modification.html.twig', ["utilisateur" => $utilisateur]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            self::rediriger("accueil");
         }
-        $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        $repository = new UtilisateurRepository();
-        $utilisateur = $repository->recuperer($login);
-        return self::afficherTwig('utilisateur/modification.html.twig', ["utilisateur" => $utilisateur]);
     }
 
     #[Route(path: '/utilisateur/{loginUtilisateur}/modifier', name:'mettreAJour', methods:["POST"])]

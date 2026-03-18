@@ -173,4 +173,20 @@ class UtilisateurService
         }
         ConnexionUtilisateur::deconnecter();
     }
+
+    public function recupererUtilisateurOuNullParId(?int $idUtilisateur): ?Utilisateur
+    {
+        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$idUtilisateur]) ?? null;
+        return $utilisateur;
+    }
+
+    public function recupererUtilisateurExistantParId(?int $idUtilisateur): Utilisateur
+    {
+        $utilisateur = $this->recupererUtilisateurOuNullParId($idUtilisateur);
+        //Lève une exception si l'utilisateur n'existe pas...
+        if ($utilisateur == null) {
+            throw new ServiceException("Utilisateur introuvable");
+        }
+        return $utilisateur;
+    }
 }
