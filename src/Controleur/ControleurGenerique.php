@@ -22,7 +22,6 @@ abstract class ControleurGenerique {
         return new Response($corpsReponse);
     }
 
-    #[NoReturn]
     protected static function rediriger(string $nomRoute, array $parametres = []): RedirectResponse
     {
         $generateurUrl = Conteneur::recupererService("generateurUrl");

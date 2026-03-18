@@ -18,7 +18,7 @@ class ControleurUtilisateur extends ControleurGenerique
             if (!ConnexionUtilisateur::estConnecte()) {
                 return self::rediriger("afficherFormulaireConnexion");
             }
-            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParId(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin(ConnexionUtilisateur::getLoginUtilisateurConnecte());
             return self::afficherTwig("utilisateur/detail.html.twig", ['utilisateur' => $utilisateur]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
@@ -38,11 +38,8 @@ class ControleurUtilisateur extends ControleurGenerique
     #[Route(path: '/inscription', name:'creerDepuisFormulaire', methods:["POST"])]
     public static function creerDepuisFormulaire(): Response
     {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger("afficherFormulaireCreation");
-        }
         try {
-            (new UtilisateurService())->creerUtilisateur(
+            (new UtilisateurService())->creerUtilisateur(   // rajouter ?? null
                 $_REQUEST['login'],
                 $_REQUEST['prenom'],
                 $_REQUEST['nom'],
@@ -51,7 +48,7 @@ class ControleurUtilisateur extends ControleurGenerique
                 $_REQUEST['email']);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger('afficherInscription');
+            return self::rediriger('afficherFormulaireCreation');
         }
         MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
         return self::rediriger( "afficherFormulaireConnexion");
@@ -64,11 +61,11 @@ class ControleurUtilisateur extends ControleurGenerique
             if (!ConnexionUtilisateur::estConnecte()) {
                 return self::rediriger("afficherFormulaireConnexion");
             }
-            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParId(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin(ConnexionUtilisateur::getLoginUtilisateurConnecte());
             return self::afficherTwig('utilisateur/modification.html.twig', ["utilisateur" => $utilisateur]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            self::rediriger("accueil");
+            return self::rediriger("accueil");
         }
     }
 

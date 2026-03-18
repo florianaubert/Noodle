@@ -10,7 +10,7 @@ class UtilisateurRepository extends AbstractRepository
 {
     public function recupererParEmail(string $email): ?Utilisateur
     {
-        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
+        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
             "SELECT * FROM utilisateur WHERE emailUtilisateur = :email"
         );
         $pdoStatement->execute(['email' => $email]);

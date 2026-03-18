@@ -13,10 +13,8 @@ use App\Noodle\Service\Exception\ServiceException;
 class UtilisateurService
 {
     public function creerUtilisateur(?string $login, ?string $prenom, ?string $nom, ?string $mdp, ?string $mdp2, ?string $email){
-        foreach ([$login, $prenom, $nom, $mdp, $mdp2, $email] as $param) {
-            if(!(isset($_REQUEST[$param]) && $_REQUEST[$param] != null)) {
-                throw new ServiceException("Login, nom, prenom, email ou mot de passe manquant.");
-            }
+        if(is_null($login) || is_null($prenom) || is_null($nom) || is_null($mdp) || is_null($mdp2) || is_null($email)) {
+            throw new ServiceException("Login, nom, prenom, email ou mot de passe manquant.");
         }
         $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{8,50}$/";
         if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
@@ -48,18 +46,18 @@ class UtilisateurService
             throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
         }
 
-        $utilisateur = new Utilisateur(
-            login: $_REQUEST["login"],
-            nom: $_REQUEST["nom"],
-            prenom: $_REQUEST["prenom"],
-            email: $_REQUEST["email"],
-            mdpHache: MotDePasse::hacher($_REQUEST["mdp"])
+        $utilisateur = new Utilisateur( // utiliser les paramètres passés
+            login: $login,
+            nom: $nom,
+            prenom: $prenom,
+            email: $email,
+            mdpHache: MotDePasse::hacher($mdp)
         );
 
             if ($utilisateurRepository->ajouter($utilisateur)) {
                 $session = Session::getInstance();
-                $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
-                $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
+                $session->enregistrer("sauvegarde_login", $login);  // doit on le mettre là où dans le controleur ?
+                $session->enregistrer("sauvegarde_mdp", $mdp);
             }
             else {
                 throw new ServiceException("Une erreur est survenue lors de la création de l'utilisateur");
@@ -174,15 +172,15 @@ class UtilisateurService
         ConnexionUtilisateur::deconnecter();
     }
 
-    public function recupererUtilisateurOuNullParId(?int $idUtilisateur): ?Utilisateur
+    public function recupererUtilisateurOuNullParLogin(?string $loginUtilisateur): ?Utilisateur
     {
-        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$idUtilisateur]) ?? null;
+        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$loginUtilisateur]) ?? null;
         return $utilisateur;
     }
 
-    public function recupererUtilisateurExistantParId(?int $idUtilisateur): Utilisateur
+    public function recupererUtilisateurExistantParLogin(?string $loginUtilisateur): Utilisateur
     {
-        $utilisateur = $this->recupererUtilisateurOuNullParId($idUtilisateur);
+        $utilisateur = $this->recupererUtilisateurOuNullParLogin($loginUtilisateur);
         //Lève une exception si l'utilisateur n'existe pas...
         if ($utilisateur == null) {
             throw new ServiceException("Utilisateur introuvable");

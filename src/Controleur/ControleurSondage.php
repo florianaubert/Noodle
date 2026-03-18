@@ -14,6 +14,8 @@ use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
+use App\Noodle\Service\Exception\ServiceException;
+use App\Noodle\Service\SondageService;
 use DateTime;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -136,62 +138,23 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-
-        if (!self::issetAndNotNull(["titre", "dureeMinutesEvenement", "minimumParticipants"])) {
-            MessageFlash::ajouter("danger", "Données manquantes pour la création du sondage.");
-            return self::rediriger( "afficherFormulaireCreationSondage");
-        }
-        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
-        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
-        if ($dureeMinutesEvenement < 5) {
-            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
-            return self::rediriger( "afficherFormulaireCreationSondage");
-        }
-        if ($minimumParticipants < 1) {
-            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger( "afficherFormulaireCreationSondage");
-        }
-        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
-        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
-        if ($dureeMinutesEvenement < 5) {
-            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
-            return self::rediriger( "afficherFormulaireCreationSondage");
-        }
-        if ($minimumParticipants < 1) {
-            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger( "afficherFormulaireCreationSondage");
-        }
-
-        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        $utilisateur = (new UtilisateurRepository())->recuperer($loginConnecte);
-
-        $sondageRepository = new SondageRepository();
-
-        $sondage = new Sondage(
-            null,
-            dateCreationSondage: new DateTime('now'),
-            codeSecret: MotDePasse::genererChaineAleatoireHexa(),
-            proprietaire: $utilisateur,
-            titre: $_REQUEST["titre"],
-            dureeMinutesEvenement: $dureeMinutesEvenement,
-            minimumParticipants: $minimumParticipants,
-            organiserAuPlusTot: isset($_REQUEST["organiserAuPlusTot"]),
-            eviterWeekend: isset($_REQUEST["eviterWeekend"])
-        );
-
-        if ($sondageRepository->ajouter($sondage)) {
-            $invitation = new Invitation(
-                utilisateur: $utilisateur,
-                sondage: $sondage,
-                estAdministrateur: true,
-                presenceRequise: false
+        try{
+            $codeSecret = MotDePasse::genererChaineAleatoireHexa();
+            (new SondageService())->creerSondage(
+                new DateTime('now'),
+                $codeSecret,
+                ConnexionUtilisateur::getLoginUtilisateurConnecte(),
+                $_REQUEST["titre"] ?? null,
+                (int) $_REQUEST["dureeMinutesEvenement"] ?? null,
+                (int) $_REQUEST["minimumParticipants"] ?? null,
+                $_REQUEST["organiserAuPlusTot"] ?? 0,
+                $_REQUEST["eviterWeekend"] ?? 0
             );
-            (new InvitationRepository())->ajouter($invitation);
-
             MessageFlash::ajouter("success", "Le sondage a bien été créé !");
-            return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        } else {
-            MessageFlash::ajouter("warning", "Une erreur est survenue lors de la création du sondage.");
+            return self::rediriger("afficherSondage", ["codeSondage" => $codeSecret]);
+        }
+        catch(ServiceException $e){
+            MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger( "afficherFormulaireCreationSondage");
         }
     }
