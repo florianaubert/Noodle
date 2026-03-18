@@ -53,11 +53,17 @@
             </div>
         </nav>
         <div id="flashes-container" class="container">
-            {% for type, messages in messagesFlash %}
-                {% for message in messages %}
-                    <div class="flash notification mt-5 is-{{ type }}">
-                        <button class="delete"></button>
-                        <p class="is-size-4">{{ message }}</p>
+            {% for type in ['success', 'error', 'warning', 'danger'] %}
+                {% set bulmaClass = {
+                    'success': 'is-success',
+                    'error': 'is-danger',
+                    'warning': 'is-warning',
+                    'danger': 'is-danger',
+                    'info': 'is-info'
+                } %}
+                {% for message in messagesFlash.lireMessages(type) %}
+                    <div class="notification {{ bulmaClass[type] }} is-light flash">
+                        {{ message }}
                     </div>
                 {% endfor %}
             {% endfor %}

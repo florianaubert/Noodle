@@ -1,6 +1,6 @@
 <?php
 
-namespace TheFeed\Service\Exception;
+namespace App\Noodle\Service\Exception;
 
 use Exception;
 

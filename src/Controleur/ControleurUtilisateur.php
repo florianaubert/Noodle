@@ -4,16 +4,9 @@ namespace App\Noodle\Controleur;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
-use App\Noodle\Lib\MotDePasse;
-use App\Noodle\Modele\DataObject\Creneau;
-use App\Noodle\Modele\DataObject\Invitation;
-use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\DataObject\Utilisateur;
-use App\Noodle\Modele\HTTP\Session;
-use App\Noodle\Modele\Repository\CreneauRepository;
-use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
-use DateTime;
+use App\Noodle\Service\Exception\ServiceException;
+use App\Noodle\Service\UtilisateurService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -41,55 +34,23 @@ class ControleurUtilisateur extends ControleurGenerique
     #[Route(path: '/inscription', name:'creerDepuisFormulaire', methods:["POST"])]
     public static function creerDepuisFormulaire(): Response
     {
-        if(ConnexionUtilisateur::estConnecte()) {
+        if(!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger("afficherFormulaireCreation");
         }
-        if (self::issetAndNotNull(["login", "prenom", "nom", "mdp", "mdp2", "email"])) {
-            if ($_REQUEST["mdp"] !== $_REQUEST["mdp2"]) {
-                MessageFlash::ajouter("warning", "Mots de passe distincts.");
-                return self::rediriger("afficherFormulaireCreation");
-            }
-            $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
-            if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
-                MessageFlash::ajouter("warning", "Mot de passe non conforme.");
-                return self::rediriger("afficherFormulaireCreation");
-            }
-            if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
-                MessageFlash::ajouter("warning", "Email non valide");
-                return self::rediriger("afficherFormulaireCreation");
-            }
-
-            $utilisateurRepository = new UtilisateurRepository();
-
-            $checkUtilisateur = $utilisateurRepository->recuperer($_REQUEST["login"]);
-            if($checkUtilisateur) {
-                MessageFlash::ajouter("warning", "Le login est déjà pris.");
-                return self::rediriger("afficherFormulaireCreation");
-            }
-
-            $utilisateur = new Utilisateur(
-                login: $_REQUEST["login"],
-                nom: $_REQUEST["nom"],
-                prenom: $_REQUEST["prenom"],
-                email: $_REQUEST["email"],
-                mdpHache: MotDePasse::hacher($_REQUEST["mdp"])
-            );
-
-            if ($utilisateurRepository->ajouter($utilisateur)) {
-                $session = Session::getInstance();
-                $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
-                $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
-                MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
-                return self::rediriger( "afficherFormulaireConnexion");
-            }
-            else {
-                MessageFlash::ajouter("warning", "Une erreur est survenue lors de la création de l'utilisateur.");
-                return self::rediriger("afficherFormulaireCreation");
-            }
-        } else {
-            MessageFlash::ajouter("danger", "Login, nom, prenom, email ou mot de passe manquant.");
-            return self::rediriger("afficherFormulaireCreation");
+        try {
+            (new UtilisateurService())->creerUtilisateur(
+                $_REQUEST['login'],
+                $_REQUEST['prenom'],
+                $_REQUEST['nom'],
+                $_REQUEST['mdp'],
+                $_REQUEST['mdp2'],
+                $_REQUEST['email']);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger('afficherInscription');
         }
+        MessageFlash::ajouter("success", "L'utilisateur a bien été créé !");
+        return self::rediriger( "afficherFormulaireConnexion");
     }
 
     #[Route(path: '/utilisateur/{loginUtilisateur}/modifier', name:'afficherFormulaireMiseAJour', methods:["GET"])]
@@ -110,61 +71,22 @@ class ControleurUtilisateur extends ControleurGenerique
         if(!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger("afficherFormulaireConnexion");
         }
-        if (ControleurUtilisateur::issetAndNotNull(["loginUtilisateur", "prenom", "nom", "mdpActuel", "email"])) {
-            $utilisateurRepository = new UtilisateurRepository();
-            $utilisateur = $utilisateurRepository->recupererParClePrimaire([$loginUtilisateur]);
-
-            if(!$utilisateur) {
-                MessageFlash::ajouter("danger", "L'utilisateur n'existe pas");
-                return self::rediriger("afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-            }
-
-            if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
-                MessageFlash::ajouter("warning", "Email non valide");
-                return self::rediriger("afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-            }
-
-            if(self::issetAndNotNull(["mdp"]) || self::issetAndNotNull(["mdp2"])) {
-                if(!self::issetAndNotNull(["mdp", "mdp2"])) {
-                    MessageFlash::ajouter("warning", "Pour modifier votre mot de passe, vous devez saisir les 2 champs correspondants.");
-                    return self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-                }
-                $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
-                if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
-                    MessageFlash::ajouter("warning", "Mot de passe non conforme.");
-                    return self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-                }
-                if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
-                    MessageFlash::ajouter("warning", "Mot de passe non conforme.");
-                    return self::rediriger("afficherFormulaireCreation");
-                }
-                else if ($_REQUEST["mdp"] !== $_REQUEST["mdp2"]) {
-                    MessageFlash::ajouter("warning", "Mots de passe distincts.");
-                    return self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-                }
-            }
-            if (!MotDePasse::verifier($_REQUEST['mdpActuel'], $utilisateur->getMdpHache())){
-                MessageFlash::ajouter('warning','Ancien mot de passe erroné');
-                return self::rediriger( "afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
-            }
-
-            $utilisateur->setNom($_REQUEST["nom"]);
-            $utilisateur->setPrenom($_REQUEST["prenom"]);
-            $utilisateur->setEmail($_REQUEST["email"]);
-
-            if(self::issetAndNotNull(["mdp", "mdp2"])) {
-                $utilisateur->setMdpHache(MotDePasse::hacher($_REQUEST["mdp"]));
-                Session::getInstance()->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
-            }
-
-            $utilisateurRepository->mettreAJour($utilisateur);
-
-            MessageFlash::ajouter("success", "L'utilisateur a bien été modifié !");
-            return self::rediriger( "afficherDetail");
-        } else {
-            MessageFlash::ajouter("danger", "Login, nom, prenom, email ou mot de passe actuel manquant.");
-            return self::rediriger("accueil");
+        try {
+            (new UtilisateurService())->mettreAJour(
+                $loginUtilisateur,
+                $_REQUEST["prenom"] ?? null,
+                $_REQUEST["nom"] ?? null,
+                $_REQUEST["email"] ?? null,
+                $_REQUEST["mdpActuel"] ?? null,
+                $_REQUEST["mdp"] ?? null,
+                $_REQUEST["mdp2"] ?? null
+            );
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("afficherFormulaireMiseAJour", ["loginUtilisateur" => $loginUtilisateur]);
         }
+        MessageFlash::ajouter("success", "L'utilisateur a bien été modifié !");
+        return self::rediriger("afficherDetail");
     }
 
     #[Route(path: '/utilisateur/{loginUtilisateur}/supprimer', name:'supprimer', methods:["GET"])]
@@ -173,17 +95,12 @@ class ControleurUtilisateur extends ControleurGenerique
         if(!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        if ($loginUtilisateur !== $loginConnecte) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez supprimer que votre propre compte.");
+        try {
+            (new UtilisateurService())->supprimer($loginUtilisateur);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("accueil");
         }
-        $repository = new UtilisateurRepository();
-        $repository->supprimer([$loginUtilisateur]);
-        $session = Session::getInstance();
-        $session->supprimer("sauvegarde_login");
-        $session->supprimer("sauvegarde_mdp");
-        ConnexionUtilisateur::deconnecter();
         MessageFlash::ajouter("success", "Votre compte a bien été supprimé!");
         return self::rediriger("accueil");
     }
@@ -203,33 +120,26 @@ class ControleurUtilisateur extends ControleurGenerique
         if(ConnexionUtilisateur::estConnecte()) {
             return self::rediriger("accueil");
         }
-        if (!self::issetAndNotNull(["login", "mdp"])) {
-            MessageFlash::ajouter("danger", "Login ou mot de passe manquant.");
+        try {
+            (new UtilisateurService())->connecter(
+                $_REQUEST["login"] ?? null,
+                $_REQUEST["mdp"] ?? null
+            );
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("afficherFormulaireConnexion");
         }
-        $utilisateurRepository = new UtilisateurRepository();
-        /** @var Utilisateur $utilisateur */
-        $utilisateur = $utilisateurRepository->recupererParClePrimaire([$_REQUEST["login"]]);
-        if ($utilisateur == null || !MotDePasse::verifier($_REQUEST["mdp"], $utilisateur->getMdpHache())) {
-            MessageFlash::ajouter("danger", "Identifiants incorrects.");
-            return self::rediriger("afficherFormulaireConnexion");
-        }
-
-        ConnexionUtilisateur::connecter($utilisateur->getLogin());
-        $session = Session::getInstance();
-        $session->enregistrer("sauvegarde_login", $_REQUEST["login"]);
-        $session->enregistrer("sauvegarde_mdp", $_REQUEST["mdp"]);
         return self::rediriger("accueil");
     }
 
     #[Route(path: '/deconnexion', name:'deconnecter', methods:["GET"])]
     public static function deconnecter(): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
-            MessageFlash::ajouter("danger", "Utilisateur non connecté.");
-            return self::rediriger("accueil");
+        try {
+            (new UtilisateurService())->deconnecter();
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
         }
-        ConnexionUtilisateur::deconnecter();
         return self::rediriger("accueil");
     }
 }

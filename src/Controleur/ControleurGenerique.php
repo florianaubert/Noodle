@@ -50,7 +50,6 @@ abstract class ControleurGenerique {
     {
         /** @var Environment $twig */
         $twig = Conteneur::recupererService("twig");
-        $parametres["messagesFlash"] = MessageFlash::lireTousMessages();
         $corpsReponse = $twig->render($cheminVue, $parametres);
         return new Response($corpsReponse);
     }

@@ -8,6 +8,27 @@ use PDO;
 
 class UtilisateurRepository extends AbstractRepository
 {
+    public function recupererParEmail(string $email): ?Utilisateur
+    {
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
+            "SELECT * FROM utilisateur WHERE emailUtilisateur = :email"
+        );
+        $pdoStatement->execute(['email' => $email]);
+
+        $data = $pdoStatement->fetch(PDO::FETCH_ASSOC);
+        if (!$data) {
+            return null;
+        }
+
+        return new Utilisateur(
+            login: $data['login'],
+            nom: $data['nom'],
+            prenom:  $data['prenom'],
+            email: $data['emailUtilisateur'],
+            mdpHache: $data['mdpHache']
+        );
+    }
+
     /**
      * @return Utilisateur[]
      */
