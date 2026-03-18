@@ -14,8 +14,10 @@ use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
+use App\Noodle\Service\CreneauService;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\SondageService;
+use App\Noodle\Service\UtilisateurService;
 use DateTime;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,70 +25,75 @@ use Symfony\Component\Routing\Attribute\Route;
 class ControleurSondage extends ControleurGenerique
 {
     #[Route(path: '/sondage/{codeSondage}', name: 'afficherSondage', requirements: ["codeSondage" => ".+"], methods: ["GET"])]
-    public static function afficherSondage($codeSondage): Response
+    public function afficherSondage($codeSondage): Response
     {
-        $sondageRepository = new SondageRepository();
+        try {
+            $sondageService = new SondageService();
+            $utilisateurService = new UtilisateurService();
 
-        $sondage = $sondageRepository->recupererParCodeSecret($codeSondage);
-        if (!$sondage) {
-            MessageFlash::ajouter("warning", "Sondage inexistant");
-            return self::rediriger( "accueil");
-        }
+            $sondage = $sondageService->recupererSondageExistantParCodeSecret($codeSondage);
 
-        $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());
+            $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());      // A changer avec un service
 
-        $toutesDispos = (new DisponibiliteRepository())->recupererParSondage($sondage->getId());
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateursRecuperes = [];
-        $disponibilitesParCreneau = [];
-        foreach ($toutesDispos as $dispo) {
-            $loginDispo = $dispo->getUtilisateur()->getLogin();
-            if (!isset($utilisateursRecuperes[$loginDispo])) {
-                $utilisateursRecuperes[$loginDispo] = $utilisateurRepository->recupererParClePrimaire([$loginDispo]);
+            $toutesDispos = (new DisponibiliteRepository())->recupererParSondage($sondage->getId()); // A changer avec un service
+            $utilisateursRecuperes = [];
+            $disponibilitesParCreneau = [];
+            foreach ($toutesDispos as $dispo) {
+                $loginDispo = $dispo->getUtilisateur()->getLogin();     // qualité de code, faire une méthode $dispo->getLoginUtilisateur()
+
+                // Eventuellement changer en ne faisant qu'un appel à la BD
+                if (!isset($utilisateursRecuperes[$loginDispo])) {
+                    $utilisateursRecuperes[$loginDispo] = $utilisateurService->recupererUtilisateurExistantParLogin($loginDispo);
+                }
+                $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
+
+                $dateFormatee = $dispo->getDateEtHoraire()->format('Y-m-d H:i:s');
+                if (!isset($disponibilitesParCreneau[$dateFormatee])) {
+                    $disponibilitesParCreneau[$dateFormatee] = [];
+                }
+                $disponibilitesParCreneau[$dateFormatee][] = $dispo;
             }
-            $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
-            
-            $dateFormatee = $dispo->getDateEtHoraire()->format('Y-m-d H:i:s');
-            if (!isset($disponibilitesParCreneau[$dateFormatee])) {
-                $disponibilitesParCreneau[$dateFormatee] = [];
-            }
-            $disponibilitesParCreneau[$dateFormatee][] = $dispo;
-        }
 
-        $meilleurCreneau = null;
-        $maxDispos = -1;
-        foreach ($creneaux as $creneau) {
-            $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
-            $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
-            if ((!$meilleurCreneau && !empty($disposCreneau)) || ($meilleurCreneau && (count($disposCreneau) > $maxDispos))) {
-                $meilleurCreneau = $creneau;
-                $maxDispos = count($disposCreneau);
-            }
-        }
-
-        $invitations = (new InvitationRepository())->recupererParSondage($sondage->getId());
-        $nombreDispos = [];
-        foreach ($invitations as $invitation) {
-            $loginInvite = $invitation->getUtilisateur()->getLogin();
-            $nombreDispos[$loginInvite] = 0;
+            $meilleurCreneau = null;
+            $maxDispos = -1;
             foreach ($creneaux as $creneau) {
                 $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
                 $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
-                $estDispo = false;
-                foreach ($disposCreneau as $d) {
-                    if ($d->getUtilisateur()->getLogin() === $loginInvite) {
-                        $estDispo = true;
-                        break;
-                    }
-                }
-                if ($estDispo) {
-                    $nombreDispos[$loginInvite] += 1;
+                if ((!$meilleurCreneau && !empty($disposCreneau)) || ($meilleurCreneau && (count($disposCreneau) > $maxDispos))) {
+                    $meilleurCreneau = $creneau;
+                    $maxDispos = count($disposCreneau);
                 }
             }
+
+            $invitations = (new InvitationRepository())->recupererParSondage($sondage->getId());    // A remplacer par un service
+            $nombreDispos = [];
+            foreach ($invitations as $invitation) {
+                $loginInvite = $invitation->getUtilisateur()->getLogin();       // qualité de code, faire une méthode $invit->getLoginUtilisateur()
+                $nombreDispos[$loginInvite] = 0;
+                foreach ($creneaux as $creneau) {
+                    $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
+                    $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
+                    $estDispo = false;
+                    foreach ($disposCreneau as $d) {
+                        if ($d->getUtilisateur()->getLogin() === $loginInvite) {    // qualité de code, faire une méthode $d->getLoginUtilisateur()
+                            $estDispo = true;
+                            break;
+                        }
+                    }
+                    if ($estDispo) {
+                        $nombreDispos[$loginInvite] += 1;
+                    }
+                }
+            }
+
+            //$utilisateursInvites = array_map(fn($invitation) => (new UtilisateurRepository())->recupererParClePrimaire([$invitation->getUtilisateur()->getLogin()]), $invitations);
+            $utilisateursInvites = array_map(fn($invitation) => $utilisateurService->recupererUtilisateurExistantParLogin($invitation->getUtilisateur()->getLogin()), $invitations);
+            // idem pour la qualité de code
         }
-
-        $utilisateursInvites = array_map(fn($invitation) => (new UtilisateurRepository())->recupererParClePrimaire([$invitation->getUtilisateur()->getLogin()]), $invitations);
-
+        catch(ServiceException $e){
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("accueil");
+        }
         return self::afficherTwig('sondage/sondage.html.twig', [
             "sondage" => $sondage,
             "creneaux" => $creneaux,
@@ -108,15 +115,20 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous devez être le titulaire du compte pour accéder à cette page.");
             return self::rediriger( "accueil");
         }
-        $repository = new SondageRepository();
-        $sondages = $repository->recupererSondagesUtilisateur($loginUtilisateur);
+        try {
+            $sondageService = new SondageService();
+            $sondages = $sondageService->recuperSondagesExistantParLoginProprietaire($loginUtilisateur);
 
-        $invitationRepository = new InvitationRepository();
-        $invitationsParSondage = [];
-        foreach ($sondages as $sondage) {
-            $invitationsParSondage[$sondage->getId()] = $invitationRepository->recupererParSondage($sondage->getId());
+            $invitationRepository = new InvitationRepository();
+            $invitationsParSondage = [];
+            foreach ($sondages as $sondage) {
+                $invitationsParSondage[$sondage->getId()] = $invitationRepository->recupererParSondage($sondage->getId());  // service
+            }
         }
-
+        catch(ServiceException $e){
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger( "accueil");
+        }
         return self::afficherTwig('sondage/listeSondagesUtilisateur.html.twig', [
             'sondages' => $sondages,
             'invitationsParSondage' => $invitationsParSondage
@@ -165,16 +177,17 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $repository = new SondageRepository();
-
-        $sondage = $repository->recuperer($idSondage);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+        try {
+            $sondageService = new SondageService();
+            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+                MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
+                return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+            }
         }
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        catch(ServiceException $e){
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
         return self::afficherTwig('sondage/modificationSondage.html.twig', ['sondage' => $sondage]);
     }

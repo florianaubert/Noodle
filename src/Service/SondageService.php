@@ -8,12 +8,83 @@ use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
+use function PHPUnit\Framework\isEmpty;
 
 class SondageService
 {
+
+    public function recuperSondageOuNullParId(?int $idSondage) : ?Sondage        // ou bien faire directement recuperer($idSondage)
+    {
+        return (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+    }
+
+    /**
+     * @throws ServiceException
+     */
+    public function recupererSondageExistantParId(?int $idSondage) : Sondage
+    {
+        $sondage = $this->recuperSondageOuNullParId($idSondage);
+        if(is_null($sondage)){
+            throw new ServiceException("Le sondage n'existe pas");
+        }
+        return $sondage;
+    }
+
+    public function recupererSondageOuNullParCodeSecret(?string $codeSecret) : ?Sondage
+    {
+        return (new SondageRepository())->recupererParCodeSecret($codeSecret);
+    }
+
+    /**
+     * @throws ServiceException
+     */
+    public function recupererSondageExistantParCodeSecret(?string $codeSecret) : Sondage
+    {
+        $sondage = $this->recupererSondageOuNullParCodeSecret($codeSecret);
+        if(is_null($sondage)){
+            throw new ServiceException("Le sondage n'existe pas");
+        }
+        return $sondage;
+    }
+
+    /**
+     * @param string|null $loginProprietaire
+     * @return Sondage[]
+     */
+    public function recupererSondagesOuNullParLoginProprietaire(?string $loginProprietaire) : array
+    {
+        return (new SondageRepository())->recupererSondagesUtilisateur($loginProprietaire);
+    }
+
+    /**
+     * @param string|null $loginProprietaire
+     * @return Sondage[]
+     * @throws ServiceException
+     */
+    public function recuperSondagesExistantParLoginProprietaire(?string $loginProprietaire) : array
+    {
+        $sondage = $this->recupererSondagesOuNullParLoginProprietaire($loginProprietaire);
+        if(isEmpty($sondage)){
+            throw new ServiceException("Le sondage n'existe pas");
+        }
+        return $sondage;
+    }
+
+    /**
+     * @param DateTime|null $dateCreationSondage
+     * @param string|null $codeSecret
+     * @param string|null $loginConnecte
+     * @param string|null $titre
+     * @param int|null $dureeMinutesEvenement
+     * @param int|null $minimumParticipants
+     * @param bool|null $organiserAuPlusTot
+     * @param bool|null $eviterWeekend
+     * @return void
+     * @throws ServiceException
+     */
     public function creerSondage(?DateTime $dateCreationSondage, ?string $codeSecret, ?string $loginConnecte,
-                                 ?string $titre, ?int $dureeMinutesEvenement, ?int   $minimumParticipants,
-                                 ?bool $organiserAuPlusTot, ?bool $eviterWeekend){
+                                 ?string   $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants,
+                                 ?bool     $organiserAuPlusTot, ?bool $eviterWeekend){
         //Verifier que les attributs ne sont pas null
         if(is_null($dateCreationSondage) || is_null($codeSecret) || is_null($loginConnecte) || is_null($titre)
             || is_null($dureeMinutesEvenement) || is_null($minimumParticipants) || is_null($organiserAuPlusTot)
