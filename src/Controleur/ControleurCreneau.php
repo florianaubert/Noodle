@@ -24,8 +24,8 @@ class ControleurCreneau extends ControleurGenerique
         if(!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($idSondage);
+        $creneauService =  new CreneauService();
+        $sondage = $creneauService->recupererSondage($idSondage);
         if(!$sondage) {
             MessageFlash::ajouter("warning", "Sondage inexistant");
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
@@ -44,8 +44,9 @@ class ControleurCreneau extends ControleurGenerique
         }
         $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            (new CreneauService())->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateur);
-            $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+            $creneauService =  new CreneauService();
+            $creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateur);
+            $sondage = $creneauService->recupererSondage($idSondage);
             return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (Exception $e) {
             MessageFlash::ajouter("error", $e->getMessage());
@@ -62,13 +63,13 @@ class ControleurCreneau extends ControleurGenerique
             MessageFlash::ajouter("warning", "Date de créneau manquante!");
             return self::rediriger( "accueil");
         }
-        $creneauRepository = new CreneauRepository();
-        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
+        $creneauService = new CreneauService();
+        $creneau = $creneauService->recupererCreneau($idSondage, $dateEtHoraireCreneau);
         if(!$creneau) {
             MessageFlash::ajouter("danger", "Créneau inexistant!");
             return self::rediriger( "accueil");
         }
-        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+        $sondage = $creneauService->recupererSondage($idSondage);
         if(!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             MessageFlash::ajouter("danger", "Vous ne pouvez pas vous inscrire à ce créneau!");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
@@ -90,8 +91,9 @@ class ControleurCreneau extends ControleurGenerique
             return self::rediriger( "afficherFormulaireConnexion");
         }
         try {
-            (new CreneauService())->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+            $creneauService =  new CreneauService();
+            $creneauService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $sondage = $creneauService->recupererSondage($idSondage);
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (Exception $e) {
             MessageFlash::ajouter("error", $e->getMessage());
@@ -105,8 +107,9 @@ class ControleurCreneau extends ControleurGenerique
             return self::rediriger( "afficherFormulaireConnexion");
         }
         try {
-            (new CreneauService())->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+            $creneauService =  new CreneauService();
+            $creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $sondage = $creneauService->recupererSondage($idSondage);
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (Exception $e) {
             MessageFlash::ajouter("error", $e->getMessage());

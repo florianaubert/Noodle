@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Service;
 
+use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\Repository\CreneauRepository;
@@ -14,12 +15,21 @@ use App\Noodle\Service\Exception\ServiceException;
 class CreneauService implements CreneauServiceInterface
 {
 
+    public function recupererSondage(String $idSondage): ?AbstractDataObject
+    {
+         return (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+    }
+
+    public function recupererCreneau(String $idSondage, String $dateEtHoraireCreneau): ?AbstractDataObject
+    {
+        return (new CreneauRepository())->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
+    }
+
     public function creerCreneau(?int $idSondage, ?String $dateTime, ?String $loginUtilisateurConnecte): void {
         if (is_null($idSondage)) {
             throw new ServiceException("Identifiant de sondage manquant");
         }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($idSondage);
+        $sondage = self::recupererSondage($idSondage);
         if(!$sondage) {
             throw new ServiceException("Sondage inexistant");
         }
@@ -48,12 +58,11 @@ class CreneauService implements CreneauServiceInterface
         if(is_null($disponibilites)) {
             throw new ServiceException("Disponibilité manquante!");
         }
-        $creneauRepository = new CreneauRepository();
-        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
+        $creneau = self::recupererCreneau($idSondage, $dateEtHoraireCreneau);
         if(!$creneau) {
             throw new ServiceException("Créneau inexistant!");
         }
-        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+        $sondage = self::recupererSondage($idSondage);
         if(!$sondage->estInvite($loginUtilisateurConnecte)) {
             throw new ServiceException("Vous ne pouvez pas vous inscrire à ce créneau!");
         }
@@ -83,16 +92,15 @@ class CreneauService implements CreneauServiceInterface
     }
 
     public function supprimerCreneau(?String $idSondage, ?String $dateEtHoraireCreneau, ?String $loginUtilisateurConnecte): void {
-        $creneauRepository = new CreneauRepository();
-        $creneau = $creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
+        $creneau = self::recupererCreneau($idSondage, $dateEtHoraireCreneau);
         if(!$creneau) {
             throw new ServiceException("Créneau inexistant!");
         }
-        $sondage = (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+        $sondage = self::recupererSondage($idSondage);
         if(!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
             throw new ServiceException("Vous ne pouvez pas supprimer ce créneau!");
         }
-        $creneauRepository->supprimer([$idSondage, $dateEtHoraireCreneau]);
+        (new CreneauRepository())->supprimer([$idSondage, $dateEtHoraireCreneau]);
     }
 
 }
