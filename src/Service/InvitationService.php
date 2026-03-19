@@ -7,7 +7,6 @@ use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\Repository\InvitationRepository;
-use App\Noodle\Modele\Repository\UtilisateurRepository;
 use App\Noodle\Service\Exception\ServiceException;
 
 class InvitationService
