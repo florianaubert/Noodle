@@ -163,8 +163,22 @@ class SondageService
         $sondageRepository->mettreAJour($sondage);
     }
 
-    public function supprimer()
+    /**
+     * @param int|null $idSondage
+     * @param string|null $loginUtilisateurConnecte
+     * @return void
+     * @throws ServiceException
+     */
+    public function supprimerSondage(?int $idSondage, ?string $loginUtilisateurConnecte)
     {
-
+        if (is_null($idSondage) || is_null($loginUtilisateurConnecte)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+            throw new ServiceException("Vous n'avez pas de droits de suppression sur ce sondage.");
+        }
+        $sondageRepository = new SondageRepository();
+        $sondageRepository->supprimer([$idSondage]);
     }
 }

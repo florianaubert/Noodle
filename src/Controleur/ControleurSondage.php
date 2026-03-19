@@ -229,24 +229,17 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
             $sondageService = new SondageService();
-
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
-
-            if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-                MessageFlash::ajouter("danger", "Vous n'êtes pas propriétaire de ce sondage!");
-                return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-            }
-
-            $sondageRepository->supprimer([$idSondage]);
-            MessageFlash::ajouter("success", "Sondage supprimé");
-            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+            $sondageService->supprimerSondage($idSondage, $loginUtilisateurConnecte);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
+        MessageFlash::ajouter("success", "Sondage supprimé");
+        return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
     }
 
     #[Route(path: '/sondages/{idSondage}/reinitialiser', name:'reinitialiserSondage', methods:["GET"])]
