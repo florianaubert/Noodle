@@ -94,4 +94,18 @@ class InvitationService
         }
         return self::recupererInvitationExistantParSondage($idSondage);
     }
+
+    public function recupererInvitationsOuNullParListeSondages(array $idSondages) : array
+    {
+        return (new InvitationRepository())->recupererParSondages($idSondages);
+    }
+
+    public function recupererInvitationsExistantsParListeSondages(array $idSondages) : array
+    {
+        $invitations = $this->recupererInvitationsOuNullParListeSondages($idSondages);
+        if (empty($invitations)) {
+            throw new ServiceException("Les invitations n'existent pas.");
+        }
+        return $invitations;
+    }
 }

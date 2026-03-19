@@ -116,10 +116,15 @@ class ControleurSondage extends ControleurGenerique
             $invitationService = new InvitationService();
             $sondages = $sondageService->recuperSondagesExistantParLoginParticipant($loginUtilisateur);
 
+            $listesIdSondages = array_map(fn(Sondage $sondage) => $sondage->getId(),$sondages);
+            $toutesInvitations = $invitationService->recupererInvitationsExistantsParListeSondages($listesIdSondages);
             $invitationsParSondage = [];
-            foreach ($sondages as $sondage) {
-                $idSondage = $sondage->getId();
-                $invitationsParSondage[$idSondage] = $invitationService->recupererInvitationExistantParSondage($idSondage);
+            foreach ($listesIdSondages as $idSondage) {
+                $invitationsParSondage[$idSondage] = [];
+            }
+            foreach ($toutesInvitations as $invitation) {
+                $idSondage = $invitation->getSondage()->getId();
+                $invitationsParSondage[$idSondage][] = $invitation;
             }
         }
         catch(ServiceException $e){
