@@ -403,43 +403,14 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        if (!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("danger", "Identifiant de sondage manquant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+        try {
+            $sondageService = new SondageService();
+            $sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"]);
+            $sondage= $sondageService->recupererSondageExistantParId($idSondage);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error",  $e->getMessage());
+            return self::rediriger("accueil");
         }
-        if (!self::issetAndNotNull(["login"])) {
-            MessageFlash::ajouter("danger", "Login du membre manquant!");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        if (!self::issetAndNotNull(["presenceRequise"])) {
-            MessageFlash::ajouter("danger", "Données manquantes");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($idSondage);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas le droit de modifier les membres de ce sondage.");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($login);
-        //faire try
-
-        if (!$utilisateur) {
-            MessageFlash::ajouter("danger", "Utilisateur inexistant");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité dans ce sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-
-        $invitationService = new InvitationService();
-        $invitation = $invitationService->recupererInvitationExistantParCle($utilisateur->getLogin(), $sondage->getId());
-        $invitationService->mettreAJour($utilisateur->getLogin(), $sondage->getId(), $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -449,55 +420,14 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-
         try {
-            $invitationService = new InvitationService();
-            $invitation = $invitationService->recupererInvitationExistantParCle($login, $idSondage);
-            $invitationService->mettreAJour($login, $idSondage, $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
+            $sondageService = new SondageService();
+            $sondageService->changerDroitsAdministration($login, $idSondage, $_REQUEST['estAdministrateur']);
             $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("accueil");
         }
-
-        if (!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("danger", "Identifiant de sondage manquant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        if (!self::issetAndNotNull(["login"])) {
-            MessageFlash::ajouter("danger", "Login du membre manquant!");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        if (!self::issetAndNotNull(["estAdministrateur"])) {
-            MessageFlash::ajouter("danger", "Données manquantes");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($_REQUEST["idSondage"]);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($login);
-        //faire try
-        if (!$utilisateur) {
-            MessageFlash::ajouter("danger", "Utilisateur inexistant");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité dans ce sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if (ConnexionUtilisateur::estUtilisateur($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas changer vos droits d'administration.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }

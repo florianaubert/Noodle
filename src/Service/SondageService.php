@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Service;
 
+use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Service\Exception\ServiceException;
@@ -207,5 +208,57 @@ class SondageService
         foreach ($creneaux as $creneau) {
             $creneauService->supprimerCreneau($idSondage, $creneau->getDateEtHoraire()->format('Y-m-d H:i:s'), $loginUtilisateurConnecte);
         }
+    }
+
+    private function verifChangementParametresMembres(Sondage $sondage, string $loginUtilisateur){
+        if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous n'avez pas le droit d'effectuer.");
+        }
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$sondage->estInvite($utilisateur->getLogin())) {
+            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
+        }
+    }
+
+    public function changerDroitsAdministration(?string $loginUtilisateur, ?int $idSondage, ?int $estAdministrateur){
+        if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($estAdministrateur)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
+        }
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$sondage->estInvite($utilisateur->getLogin())) {
+            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
+        }
+        if (ConnexionUtilisateur::estUtilisateur($utilisateur->getLogin())) {
+            throw new ServiceException("Vous ne pouvez pas changer vos droits d'administration.");
+        }
+
+        $invitationService = new InvitationService();
+        $invitation = $invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
+        $invitationService->mettreAJour($loginUtilisateur, $idSondage, $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
+    }
+
+    public function changerPresenceRequise(?string $loginUtilisateur, ?int $idSondage, ?int $presenceRequise){
+        if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($presenceRequise)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous n'avez pas le droit de modifier les membres de ce sondage.");
+        }
+        if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
+        }
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$sondage->estInvite($utilisateur->getLogin())) {
+            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
+        }
+
+        $invitationService = new InvitationService();
+        $invitation = $invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
+        $invitationService->mettreAJour($loginUtilisateur, $idSondage, $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
     }
 }

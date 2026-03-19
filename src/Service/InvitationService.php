@@ -92,7 +92,7 @@ class InvitationService
         if (is_null($invitations)) {
             throw new ServiceException("L'invitation n'existe pas");
         }
-        return self::recupererInvitationExistantParSondage($idSondage);
+        return $invitations;
     }
 
     public function recupererInvitationsOuNullParListeSondages(array $idSondages) : array
