@@ -5,17 +5,17 @@ namespace App\Noodle\Controleur;
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
 use App\Noodle\Lib\MotDePasse;
-use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\Repository\CreneauRepository;
 use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Modele\Repository\UtilisateurRepository;
 use App\Noodle\Service\CreneauService;
+use App\Noodle\Service\DisponibiliteService;
 use App\Noodle\Service\Exception\ServiceException;
+use App\Noodle\Service\InvitationService;
 use App\Noodle\Service\SondageService;
 use App\Noodle\Service\UtilisateurService;
 use DateTime;
@@ -44,6 +44,7 @@ class ControleurSondage extends ControleurGenerique
                 // Eventuellement changer en ne faisant qu'un appel à la BD
                 if (!isset($utilisateursRecuperes[$loginDispo])) {
                     $utilisateursRecuperes[$loginDispo] = $utilisateurService->recupererUtilisateurExistantParLogin($loginDispo);
+                    //faire try
                 }
                 $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
 
@@ -65,7 +66,7 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            $invitations = (new InvitationRepository())->recupererParSondage($sondage->getId());    // A remplacer par un service
+            $invitations = (new InvitationService())->recupererInvitationExistantParSondage($sondage->getId());    // faire un try catch
             $nombreDispos = [];
             foreach ($invitations as $invitation) {
                 $loginInvite = $invitation->getUtilisateur()->getLogin();       // qualité de code, faire une méthode $invit->getLoginUtilisateur()
@@ -89,6 +90,7 @@ class ControleurSondage extends ControleurGenerique
             //$utilisateursInvites = array_map(fn($invitation) => (new UtilisateurRepository())->recupererParClePrimaire([$invitation->getUtilisateur()->getLogin()]), $invitations);
             $utilisateursInvites = array_map(fn($invitation) => $utilisateurService->recupererUtilisateurExistantParLogin($invitation->getUtilisateur()->getLogin()), $invitations);
             // idem pour la qualité de code
+            //faire try
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
@@ -119,10 +121,9 @@ class ControleurSondage extends ControleurGenerique
             $sondageService = new SondageService();
             $sondages = $sondageService->recuperSondagesExistantParLoginProprietaire($loginUtilisateur);
 
-            $invitationRepository = new InvitationRepository();
             $invitationsParSondage = [];
             foreach ($sondages as $sondage) {
-                $invitationsParSondage[$sondage->getId()] = $invitationRepository->recupererParSondage($sondage->getId());  // service
+                $invitationsParSondage[$sondage->getId()] = (new InvitationService())->recupererInvitationExistantParSondage($sondage->getId());  // faire try catch
             }
         }
         catch(ServiceException $e){
@@ -198,8 +199,8 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $repository = new SondageRepository();
-        $sondage = $repository->recuperer($idSondage);
+        $sondageRepository = new SondageRepository();
+        $sondage = $sondageRepository->recuperer($idSondage);
         $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         if (!$sondage) {
             MessageFlash::ajouter("danger", "Sondage inexistant");
@@ -245,7 +246,7 @@ class ControleurSondage extends ControleurGenerique
         $sondage->setMinimumParticipants($minimumParticipants);
         $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
         $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
-        $repository->mettreAJour($sondage);
+        $sondageRepository->mettreAJour($sondage);
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -255,8 +256,8 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $repository = new SondageRepository();
-        $sondage = $repository->recuperer($idSondage);
+        $sondageRepository = new SondageRepository();
+        $sondage = $sondageRepository->recuperer($idSondage);
         if (!$sondage) {
             MessageFlash::ajouter("danger", "Sondage inexistant");
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
@@ -266,7 +267,7 @@ class ControleurSondage extends ControleurGenerique
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
 
-        $repository->supprimer([$idSondage]);
+        $sondageRepository->supprimer([$idSondage]);
         MessageFlash::ajouter("success", "Sondage supprimé");
         return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
     }
@@ -291,11 +292,11 @@ class ControleurSondage extends ControleurGenerique
         $sondage->setMinimumParticipants(1);
         $sondageRepository->mettreAJour($sondage);
 
-        $invitationRepository = new InvitationRepository();
-        $invitations = $invitationRepository->recupererParSondage($sondage->getId());
+        $invitationService = new InvitationService();
+        $invitations = $invitationService->recupererInvitationExistantParSondage($sondage->getId()); // faire try catch
         foreach ($invitations as $invitation) {
             $invitation->setPresenceRequise(false);
-            $invitationRepository->mettreAJour($invitation);
+            $invitationService->mettreAJour($invitation->getUtilisateur()->getLogin(), $sondage->getId(), false, $invitation->estAdministrateur());
         }
 
         $creneauxRepository = new CreneauRepository();
@@ -365,24 +366,15 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Login du membre à ajouter manquant");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateur = $utilisateurRepository->recuperer($_REQUEST["login"]);
-        if (!$utilisateur) {
-            MessageFlash::ajouter("danger", "Utlisateur inexistant");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
+
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($_REQUEST["login"]); // faire try catch
+
         if ($sondage->estInvite($utilisateur->getLogin())) {
             MessageFlash::ajouter("warning", "Ce membre est déjà invité dans le sondage");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
-        $invitation = new Invitation(
-            utilisateur: $utilisateur,
-            sondage: $sondage,
-            estAdministrateur: false,
-            presenceRequise: false
-        );
-        (new InvitationRepository())->ajouter($invitation);
+        (new InvitationService())->creerInvitation($utilisateur, $sondage, false, false);
 
         MessageFlash::ajouter("success", "Membre ajouté");
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
@@ -394,46 +386,26 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        if (!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("danger", "Identifiant de sondage manquant");
-            return self::rediriger( "accueil");
-        }
-        $repository = new SondageRepository();
-        /** @var Sondage $sondage */
-        $sondage = $repository->recuperer($_REQUEST["idSondage"]);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "accueil");
-        }
 
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateur = $utilisateurRepository->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+        $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
 
-        if (!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'êtes pas invité à ce sondage");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
-        }
-        if ($sondage->estProprietaire($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas quitter ce sondage");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
-        }
-
-        if ((new InvitationRepository())->supprimer([$utilisateur->getLogin(), $sondage->getId()])) {
-
-            $disponibiliteRepository = new DisponibiliteRepository();
-            $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());
+        try {
+            (new InvitationService())->supprimer($loginUtilisateur, $_REQUEST["idSondage"]);
+            $creneaux = (new CreneauService())->recupererCreneauxExistantParId($_REQUEST["idSondage"]);
+            $disponibiliteService = new DisponibiliteService();
             foreach ($creneaux as $creneau) {
-                $disponibiliteRepository->supprimer([
-                    $utilisateur->getLogin(),
-                    $sondage->getId(),
-                    $creneau->getDateEtHoraire()->format('Y-m-d H:i:s')
-                ]);
+                $disponibiliteService->supprimer(
+                    $loginUtilisateur,
+                    $_REQUEST["idSondage"],
+                    $creneau->getDateEtHoraire()
+                );
             }
-            MessageFlash::ajouter("success", "Vous avez quitté le sondage.");
-        } else {
-            MessageFlash::ajouter("warning", "Une erreur est survenue.");
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("accueil");
         }
-        return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $utilisateur->getLogin()]);
+        MessageFlash::ajouter("success", "Vous avez quitté le sondage.");
+        return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateur]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{login}/supprimer', name:'supprimerMembre', methods:["GET"])]
@@ -462,13 +434,8 @@ class ControleurSondage extends ControleurGenerique
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateur = $utilisateurRepository->recuperer($_REQUEST["login"]);
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($_REQUEST["login"]); // faire try catch
 
-        if (!$utilisateur) {
-            MessageFlash::ajouter("danger", "Utlisateur inexistant");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
         if (!$sondage->estInvite($utilisateur->getLogin())) {
             MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité à ce sondage.");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
@@ -514,8 +481,9 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous n'avez pas le droit de modifier les membres de ce sondage.");
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateur = $utilisateurRepository->recuperer($login);
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($login);
+        //faire try
+
         if (!$utilisateur) {
             MessageFlash::ajouter("danger", "Utilisateur inexistant");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
@@ -524,10 +492,10 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité dans ce sondage.");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitationRepository = new InvitationRepository();
-        $invitation = ($invitationRepository->recupererParClePrimaire([$utilisateur->getLogin(), $sondage->getId()]));
-        $invitation->setPresenceRequise($_REQUEST["presenceRequise"]);
-        $invitationRepository->mettreAJour($invitation);
+
+        $invitationService = new InvitationService();
+        $invitation = $invitationService->recupererInvitationExistantParCle($utilisateur->getLogin(), $sondage->getId());
+        $invitationService->mettreAJour($utilisateur->getLogin(), $sondage->getId(), $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -559,8 +527,9 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateur = $utilisateurRepository->recuperer($login);
+
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($login);
+        //faire try
         if (!$utilisateur) {
             MessageFlash::ajouter("danger", "Utilisateur inexistant");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);

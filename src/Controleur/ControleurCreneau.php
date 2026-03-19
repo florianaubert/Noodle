@@ -4,16 +4,9 @@ namespace App\Noodle\Controleur;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
-use App\Noodle\Modele\DataObject\Creneau;
-use App\Noodle\Modele\DataObject\Disponibilite;
-use App\Noodle\Modele\Repository\CreneauRepository;
-use App\Noodle\Modele\Repository\DisponibiliteRepository;
-use App\Noodle\Modele\Repository\SondageRepository;
-use App\Noodle\Modele\Repository\UtilisateurRepository;
 use App\Noodle\Service\CreneauService;
 use DateTime;
 use Exception;
-use http\Message;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 

@@ -2,9 +2,9 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Disponibilite;
+use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\Repository\CreneauRepository;
 use App\Noodle\Modele\Repository\DisponibiliteRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
@@ -15,12 +15,12 @@ use App\Noodle\Service\Exception\ServiceException;
 class CreneauService implements CreneauServiceInterface
 {
 
-    public function recupererSondage(String $idSondage): ?AbstractDataObject
+    public function recupererSondage(String $idSondage): ?Sondage
     {
          return (new SondageRepository())->recupererParClePrimaire([$idSondage]);
     }
 
-    public function recupererCreneau(String $idSondage, String $dateEtHoraireCreneau): ?AbstractDataObject
+    public function recupererCreneau(String $idSondage, String $dateEtHoraireCreneau): ?Creneau
     {
         return (new CreneauRepository())->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
     }
@@ -50,7 +50,7 @@ class CreneauService implements CreneauServiceInterface
             dateEtHoraire: ($dateCreneau),
         );
         if(!$creneauRepository->ajouter($creneau)) {
-            throw new ServiceException("Une erreur innatendue est survenue");
+            throw new ServiceException("Une erreur inattendue est survenue");
         }
     }
 
@@ -101,6 +101,23 @@ class CreneauService implements CreneauServiceInterface
             throw new ServiceException("Vous ne pouvez pas supprimer ce créneau!");
         }
         (new CreneauRepository())->supprimer([$idSondage, $dateEtHoraireCreneau]);
+    }
+
+    public function recuperCreneauxOuNullParSondage(?int $idSondage) : array|null
+    {
+        return (new CreneauRepository())->recupererParSondage($idSondage);
+    }
+
+    /**
+     * @throws ServiceException
+     */
+    public function recupererCreneauxExistantParId(?int $idSondage) : array
+    {
+        $creneaux = $this->recuperCreneauxOuNullParSondage($idSondage);
+        if(is_null($creneaux)){
+            throw new ServiceException("Le sondage n'existe pas");
+        }
+        return $creneaux;
     }
 
 }

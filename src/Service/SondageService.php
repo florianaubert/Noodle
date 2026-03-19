@@ -2,13 +2,10 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\Repository\InvitationRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
-use function PHPUnit\Framework\isEmpty;
 
 class SondageService
 {
@@ -64,7 +61,7 @@ class SondageService
     public function recuperSondagesExistantParLoginProprietaire(?string $loginProprietaire) : array
     {
         $sondage = $this->recupererSondagesOuNullParLoginProprietaire($loginProprietaire);
-        if(isEmpty($sondage)){
+        if(empty($sondage)){
             throw new ServiceException("Le sondage n'existe pas");
         }
         return $sondage;
@@ -114,13 +111,11 @@ class SondageService
 
         $sondageRepository = new SondageRepository();
         if ($sondageRepository->ajouter($sondage)) {
-            $invitation = new Invitation(
-                utilisateur: $proprietaire,
-                sondage: $sondage,
-                estAdministrateur: true,
-                presenceRequise: false
-            );
-            (new InvitationRepository())->ajouter($invitation);
+            try {
+                (new InvitationService())->creerInvitation($proprietaire, $sondage, true, false);
+            } catch (ServiceException $e) {
+                throw new ServiceException($e->getMessage());
+            }
         } else {
             throw new ServiceException("Une erreur est survenue lors de la création du sondage.");
         }
