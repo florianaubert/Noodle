@@ -238,7 +238,7 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
-        MessageFlash::ajouter("success", "Sondage supprimé");
+        MessageFlash::ajouter("success", "Le sondage a bien été supprimé !");
         return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
     }
 
