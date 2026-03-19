@@ -282,4 +282,46 @@ class SondageService
         }
         (new InvitationService())->supprimerInvitation($loginUtilisateur, $idSondage);
     }
+
+    public function afficherFomulaireAjoutMembre(?int $idSondage, ?string $loginUtilisateurConnecte)
+    {
+        if(is_null($idSondage) || is_null($loginUtilisateurConnecte)){
+            throw new ServiceException("Données manquantes.");
+        }
+        $utilisateurService = new UtilisateurService();
+        $sondage = $this->recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+            throw new ServiceException("Vous n'avez pas le droit d'ajouter de membre à ce sondage.");
+        }
+
+        $utilisateurs = $utilisateurService->recupererUtilisateursOrdonnesPrenomNom();
+        $filtredUtilisateurs = array_filter($utilisateurs, function ($u) use ($sondage) {
+            return !$sondage->estInvite($u->getLogin());
+        });
+
+        if (empty($filtredUtilisateurs)) {
+            throw new ServiceException("Il n'est pas possible d'inviter plus de membres à ce sondage.");
+        }
+    }
+
+    /**
+     * @param int|null $idSondage
+     * @param string|null $login
+     * @return void
+     * @throws ServiceException
+     */
+    public function ajouterMembre(?int $idSondage, ?string $login)
+    {
+        if(is_null($idSondage) || is_null($login)){
+            throw new ServiceException("Données manquantes.");
+        }
+        $utilisateurService = new UtilisateurService();
+        $invitationService = new InvitationService();
+        $sondage = $this->recupererSondageExistantParId($idSondage);
+        $utilisateur = $utilisateurService->recupererUtilisateurExistantParLogin($login);
+        if ($sondage->estInvite($login)) {
+            throw new ServiceException("Ce membre est déjà invité dans le sondage");
+        }
+        $invitationService->creerInvitation($utilisateur, $sondage, false, false);
+    }
 }
