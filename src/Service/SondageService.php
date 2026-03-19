@@ -74,19 +74,22 @@ class SondageService
      * @param string|null $titre
      * @param int|null $dureeMinutesEvenement
      * @param int|null $minimumParticipants
-     * @param bool|null $organiserAuPlusTot
-     * @param bool|null $eviterWeekend
+     * @param int|null $organiserAuPlusTot
+     * @param int|null $eviterWeekEnd
      * @return void
      * @throws ServiceException
      */
     public function creerSondage(?DateTime $dateCreationSondage, ?string $codeSecret, ?string $loginConnecte,
                                  ?string   $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants,
-                                 ?bool     $organiserAuPlusTot, ?bool $eviterWeekend){
+                                 ?int      $organiserAuPlusTot, ?int $eviterWeekEnd){
         //Verifier que les attributs ne sont pas null
         if(is_null($dateCreationSondage) || is_null($codeSecret) || is_null($loginConnecte) || is_null($titre)
             || is_null($dureeMinutesEvenement) || is_null($minimumParticipants) || is_null($organiserAuPlusTot)
-            || is_null($eviterWeekend)) {
-            throw new ServiceException("Données manquantes pour la création du sondage. : $eviterWeekend");
+            || is_null($eviterWeekEnd)) {
+            throw new ServiceException("Données manquantes pour la création du sondage.");
+        }
+        if($organiserAuPlusTot < 0 || $organiserAuPlusTot > 1 || $eviterWeekEnd < 0 || $eviterWeekEnd > 1) {
+            throw new ServiceException("Données invalides.");
         }
         if ($dureeMinutesEvenement < 5) {
             throw new ServiceException("La durée minimale d'un événement est de 5 minutes.");
@@ -95,7 +98,10 @@ class SondageService
             throw new ServiceException("Il doit y avoir au moins 1 participant.");
         }
 
-        $proprietaire = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginConnecte);
+        $invitationService = new InvitationService();
+        $utilisateurService = new UtilisateurService();
+
+        $proprietaire = $utilisateurService->recupererUtilisateurExistantParLogin($loginConnecte);
 
         $sondage = new Sondage(
             null,
@@ -106,30 +112,39 @@ class SondageService
             dureeMinutesEvenement: $dureeMinutesEvenement,
             minimumParticipants: $minimumParticipants,
             organiserAuPlusTot: $organiserAuPlusTot,
-            eviterWeekend: $eviterWeekend
+            eviterWeekend: $eviterWeekEnd
         );
 
         $sondageRepository = new SondageRepository();
         if ($sondageRepository->ajouter($sondage)) {
-            try {
-                (new InvitationService())->creerInvitation($proprietaire, $sondage, true, false);
-            } catch (ServiceException $e) {
-                throw new ServiceException($e->getMessage());
-            }
+            $invitationService->creerInvitation($proprietaire, $sondage, true, false);
         } else {
             throw new ServiceException("Une erreur est survenue lors de la création du sondage.");
         }
     }
 
-    public function mettreAJour(?int $idSondage, ?string $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants, ?int $organiserAuPlusTot, ?int $eviterWeekEnd, ?string $loginConnecte){
-        if (is_null($idSondage) || is_null($titre) || is_null($dureeMinutesEvenement) || is_null($minimumParticipants) || is_null($loginConnecte)) {
+    /**
+     * @param int|null $idSondage
+     * @param string|null $titre
+     * @param int|null $dureeMinutesEvenement
+     * @param int|null $minimumParticipants
+     * @param int|null $organiserAuPlusTot
+     * @param int|null $eviterWeekEnd
+     * @param string|null $loginUtilisateurConnecte
+     * @return void
+     * @throws ServiceException
+     */
+    public function mettreAJour(?int $idSondage, ?string $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants,
+                                ?int $organiserAuPlusTot, ?int $eviterWeekEnd, ?string $loginUtilisateurConnecte){
+        if (is_null($idSondage) || is_null($titre) || is_null($dureeMinutesEvenement) || is_null($minimumParticipants)
+            || is_null($organiserAuPlusTot) || is_null($eviterWeekEnd)|| is_null($loginUtilisateurConnecte) ) {
             throw new ServiceException("Données manquantes.");
         }
-        $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$sondage) {
-            throw new ServiceException("Sondage inexistant.");
+        if($organiserAuPlusTot < 0 || $organiserAuPlusTot > 1 || $eviterWeekEnd < 0 || $eviterWeekEnd > 1) {
+            throw new ServiceException("Données invalides.");
         }
-        if (!$sondage->estAdministrateur($loginConnecte)) {
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage.");
         }
         if ($dureeMinutesEvenement < 5) {
@@ -138,12 +153,13 @@ class SondageService
         if ($minimumParticipants < 1) {
             throw new ServiceException("Il doit y avoir au moins 1 participant.");
         }
-        $sondage->setTitre($_REQUEST["titre"]);
+        $sondage->setTitre($titre);
         $sondage->setDureeMinutesEvenement($dureeMinutesEvenement);
         $sondage->setMinimumParticipants($minimumParticipants);
-        $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
-        $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
+        $sondage->setOrganiserAuPlusTot($organiserAuPlusTot);
+        $sondage->setEviterWeekend($eviterWeekEnd);
 
-        (new SondageRepository())->mettreAJour($sondage);
+        $sondageRepository = new SondageRepository();
+        $sondageRepository->mettreAJour($sondage);
     }
 }

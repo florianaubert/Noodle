@@ -148,8 +148,9 @@ class ControleurSondage extends ControleurGenerique
             return self::rediriger( "afficherFormulaireConnexion");
         }
         try{
+            $sondageService = new SondageService();
             $codeSecret = MotDePasse::genererChaineAleatoireHexa();
-            (new SondageService())->creerSondage(
+            $sondageService->creerSondage(
                 new DateTime('now'),
                 $codeSecret,
                 ConnexionUtilisateur::getLoginUtilisateurConnecte(),
@@ -159,13 +160,13 @@ class ControleurSondage extends ControleurGenerique
                 $_REQUEST["organiserAuPlusTot"] ?? 0,
                 $_REQUEST["eviterWeekend"] ?? 0
             );
-            MessageFlash::ajouter("success", "Le sondage a bien été créé !");
-            return self::rediriger("afficherSondage", ["codeSondage" => $codeSecret]);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger( "afficherFormulaireCreationSondage");
         }
+        MessageFlash::ajouter("success", "Le sondage a bien été créé !");
+        return self::rediriger("afficherSondage", ["codeSondage" => $codeSecret]);
     }
 
     #[Route(path: '/sondages/{idSondage}/modifier', name:'afficherFormulaireMiseAJourSondage', methods:["GET"])]
@@ -174,17 +175,18 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
             $sondageService = new SondageService();
             $sondage = $sondageService->recupererSondageExistantParId($idSondage);
-            if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
                 MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
                 return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
             }
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
         return self::afficherTwig('sondage/modificationSondage.html.twig', ['sondage' => $sondage]);
     }
@@ -195,7 +197,7 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
             $sondageService = new SondageService();
             $sondageService->mettreAJour(
@@ -203,14 +205,14 @@ class ControleurSondage extends ControleurGenerique
                     $_REQUEST["titre"] ?? null,
                     $_REQUEST["dureeMinutesEvenement"] ?? null,
                 $_REQUEST["minimumParticipants"] ?? null,
-                $_REQUEST["organiserAuPlusTot"],
-                $_REQUEST["eviterWeekEnd"],
-                ConnexionUtilisateur::getLoginUtilisateurConnecte()
+                $_REQUEST["organiserAuPlusTot"] ?? 0,
+                $_REQUEST["eviterWeekEnd"] ?? 0,
+                $loginUtilisateurConnecte
             );
             $sondage = $sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
