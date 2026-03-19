@@ -210,8 +210,8 @@ class ControleurSondage extends ControleurGenerique
                     $_REQUEST["titre"] ?? null,
                     $_REQUEST["dureeMinutesEvenement"] ?? null,
                 $_REQUEST["minimumParticipants"] ?? null,
-                $_REQUEST["organiserAuPlusTot"] ?? 0,
-                $_REQUEST["eviterWeekEnd"] ?? 0,
+                (int) $_REQUEST["organiserAuPlusTot"] ?? 0,
+                (int) $_REQUEST["eviterWeekEnd"] ?? 0,
                 $loginUtilisateurConnecte
             );
             $sondage = $sondageService->recupererSondageExistantParId($idSondage);
@@ -248,32 +248,17 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $sondageRepository = new SondageRepository();
-        /** @var Sondage $sondage */
-        $sondage = $sondageRepository->recuperer($idSondage);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        try{
+            $sondageService = new SondageService();
+            $sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
+            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
         }
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        catch(ServiceException $e){
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
-        $sondage->setMinimumParticipants(1);
-        $sondageRepository->mettreAJour($sondage);
-
-        $invitationService = new InvitationService();
-        $invitations = $invitationService->recupererInvitationExistantParSondage($sondage->getId()); // faire try catch
-        foreach ($invitations as $invitation) {
-            $invitation->setPresenceRequise(false);
-            $invitationService->mettreAJour($invitation->getUtilisateur()->getLogin(), $sondage->getId(), false, $invitation->estAdministrateur());
-        }
-
-        $creneauxRepository = new CreneauRepository();
-        $creneaux = $creneauxRepository->recupererParSondage($sondage->getId());
-        foreach ($creneaux as $creneau) {
-            $creneauxRepository->supprimer([$sondage->getId(), $creneau->getDateEtHoraire()->format('Y-m-d H:i:s')]);
-        }
+        MessageFlash::ajouter("success", "Le sondage a bien été réinitialisé !");
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 

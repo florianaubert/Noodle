@@ -181,4 +181,31 @@ class SondageService
         $sondageRepository = new SondageRepository();
         $sondageRepository->supprimer([$idSondage]);
     }
+
+    public function reinitialiserSondage(?int $idSondage, ?string $loginUtilisateurConnecte)
+    {
+        if (is_null($idSondage) || is_null($loginUtilisateurConnecte)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $invitationService = new InvitationService();
+        $creneauService = new CreneauService();
+        $sondageRepository = new SondageRepository();
+        $sondage = $this->recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+            throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage.");
+        }
+        $sondage->setMinimumParticipants(1);
+        $sondageRepository->mettreAJour($sondage);
+
+        $invitations = $invitationService->recupererInvitationExistantParSondage($idSondage);
+        foreach ($invitations as $invitation) {
+            $invitation->setPresenceRequise(false);
+            $invitationService->mettreAJour($invitation->getLoginUtilisateur(), $idSondage, false, $invitation->estAdministrateur());
+        }
+
+        $creneaux = $creneauService->recupererCreneauxExistantParSondage($idSondage);
+        foreach ($creneaux as $creneau) {
+            $creneauService->supprimerCreneau($idSondage, $creneau->getDateEtHoraire()->format('Y-m-d H:i:s'), $loginUtilisateurConnecte);
+        }
+    }
 }
