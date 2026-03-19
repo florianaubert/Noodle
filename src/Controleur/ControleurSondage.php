@@ -466,6 +466,17 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
+
+        try {
+            $invitationService = new InvitationService();
+            $invitation = $invitationService->recupererInvitationExistantParCle($login, $idSondage);
+            $invitationService->mettreAJour($login, $idSondage, $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
+            $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("accueil");
+        }
+
         if (!self::issetAndNotNull(["idSondage"])) {
             MessageFlash::ajouter("danger", "Identifiant de sondage manquant");
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
@@ -504,9 +515,6 @@ class ControleurSondage extends ControleurGenerique
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
-        $invitationService = new InvitationService();
-        $invitation = $invitationService->recupererInvitationExistantParCle($utilisateur->getLogin(), $sondage->getId());
-        $invitationService->mettreAJour($utilisateur->getLogin(), $sondage->getId(), $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }
