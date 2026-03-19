@@ -53,10 +53,7 @@ class InvitationService
         if (is_null($loginUtilisateur) || is_null($idSondage)) {
             throw new ServiceException("Données manquantes.");
         }
-        $invitation = $this->recuperInvitationOuNullParCle($loginUtilisateur, $idSondage);
-        if ($invitation === null){
-            throw new ServiceException("Invitation inexistante.");
-        }
+        $invitation = $this->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
 
         $invitation->setPresenceRequise($prensenceRequise);
         $invitation->setEstAdministrateur($estAdministrateur);
@@ -95,6 +92,6 @@ class InvitationService
         if (is_null($invitations)) {
             throw new ServiceException("L'invitation n'existe pas");
         }
-        return $invitations;
+        return self::recupererInvitationExistantParSondage($idSondage);
     }
 }
