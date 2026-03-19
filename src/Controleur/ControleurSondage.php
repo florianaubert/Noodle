@@ -353,47 +353,20 @@ class ControleurSondage extends ControleurGenerique
         return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateur]);
     }
 
-    #[Route(path: '/sondages/{idSondage}/membres/{login}/supprimer', name:'supprimerMembre', methods:["GET"])]
-    public static function supprimerMembre(): Response
+    #[Route(path: '/sondages/{idSondage}/membres/{loginUtilisateur}/supprimer', name:'supprimerMembre', methods:["GET"])]
+    public static function supprimerMembre($idSondage, $loginUtilisateur): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        if (!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("danger", "Identifiant du sondage manquant");
-            return self::rediriger( "accueil");
+        try {
+            $sondageService = new SondageService();
+            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            $sondageService->supprimerMembre($loginUtilisateur, $idSondage);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return self::rediriger("accueil");
         }
-        $repository = new SondageRepository();
-        $sondage = $repository->recuperer($_REQUEST["idSondage"]);
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "accueil");
-        }
-
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'êtes pas administrateur de ce sondage");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if (!self::issetAndNotNull(["login"])) {
-            MessageFlash::ajouter("danger", "Login du membre à supprimer manquant");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($_REQUEST["login"]); // faire try catch
-
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Cet utilisateur n'est pas invité à ce sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if ($sondage->estProprietaire($utilisateur->getLogin())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer le propriétaire du sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        if ($sondage->estAdministrateur($utilisateur->getLogin()) && !$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer un administrateur du sondage.");
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        (new InvitationService())->supprimer($utilisateur->getLogin(), $sondage->getId());
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 

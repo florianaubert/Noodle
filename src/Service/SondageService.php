@@ -261,4 +261,25 @@ class SondageService
         $invitation = $invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
         $invitationService->mettreAJour($loginUtilisateur, $idSondage, $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
     }
+
+    public function supprimerMembre($loginUtilisateur, $idSondage) {
+        if (is_null($loginUtilisateur) || is_null($idSondage)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous n'êtes pas administrateur de ce sondage.");
+        }
+        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$sondage->estInvite($utilisateur->getLogin())) {
+            throw new ServiceException("Cet utilisateur n'est pas invité à ce sondage.");
+        }
+        if ($sondage->estProprietaire($utilisateur->getLogin())) {
+            throw new ServiceException("Vous ne pouvez pas supprimer le propriétaire du sondage.");
+        }
+        if ($sondage->estAdministrateur($utilisateur->getLogin()) && !$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+            throw new ServiceException("Vous ne pouvez pas supprimer un administrateur du sondage.");
+        }
+        (new InvitationService())->supprimerInvitation($loginUtilisateur, $idSondage);
+    }
 }

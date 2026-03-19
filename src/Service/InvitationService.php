@@ -48,6 +48,15 @@ class InvitationService
         $invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
     }
 
+    public function supprimerInvitation(?string $loginUtilisateur, ?int $idSondage): void
+    {
+        if (is_null($loginUtilisateur) || is_null($idSondage)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $invitationRepository = new InvitationRepository();
+        $invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
+    }
+
     public function mettreAJour(?string $loginUtilisateur, ?int $idSondage, ?bool $prensenceRequise, ?bool $estAdministrateur): void
     {
         if (is_null($loginUtilisateur) || is_null($idSondage)) {
