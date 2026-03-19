@@ -187,4 +187,8 @@ class UtilisateurService
         }
         return $utilisateur;
     }
+
+    public function recupererUtilisateursOrdonnesPrenomNom() : array {
+        return (new UtilisateurRepository())->recupererUtilisateursOrdonnesPrenomNom();
+    }
 }

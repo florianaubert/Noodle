@@ -33,4 +33,21 @@ class DisponibiliteService
         $disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraire]);
 
     }
+
+    public function recuperDisponibilitesOuNullParSondage(?int $idSondage) : array|null
+    {
+        return (new DisponibiliteRepository())->recupererParSondage($idSondage);
+    }
+
+    /**
+     * @throws ServiceException
+     */
+    public function recuperDisponibilitesExistantParSondage(?int $idSondage) : array
+    {
+        $invitations = $this->recuperDisponibilitesOuNullParSondage($idSondage);
+        if(is_null($invitations)){
+            throw new ServiceException("La disponibilité n'existe pas");
+        }
+        return $invitations;
+    }
 }

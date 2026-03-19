@@ -35,7 +35,7 @@ class ControleurSondage extends ControleurGenerique
 
             $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());      // A changer avec un service
 
-            $toutesDispos = (new DisponibiliteRepository())->recupererParSondage($sondage->getId()); // A changer avec un service
+            $toutesDispos = (new DisponibiliteService())->recuperDisponibilitesExistantParSondage($sondage->getId()); // faire try catch
             $utilisateursRecuperes = [];
             $disponibilitesParCreneau = [];
             foreach ($toutesDispos as $dispo) {
@@ -328,8 +328,7 @@ class ControleurSondage extends ControleurGenerique
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
 
-        $utilisateurRepository = new UtilisateurRepository();
-        $utilisateurs = $utilisateurRepository->recupererUtilisateursOrdonnesPrenomNom();
+        $utilisateurs = (new UtilisateurService())->recupererUtilisateursOrdonnesPrenomNom();
         $filtredUtilisateurs = array_filter($utilisateurs, function ($u) use ($sondage) {
             return !$sondage->estInvite($u->getLogin());
         });
@@ -391,15 +390,6 @@ class ControleurSondage extends ControleurGenerique
 
         try {
             (new InvitationService())->supprimer($loginUtilisateur, $_REQUEST["idSondage"]);
-            $creneaux = (new CreneauService())->recupererCreneauxExistantParId($_REQUEST["idSondage"]);
-            $disponibiliteService = new DisponibiliteService();
-            foreach ($creneaux as $creneau) {
-                $disponibiliteService->supprimer(
-                    $loginUtilisateur,
-                    $_REQUEST["idSondage"],
-                    $creneau->getDateEtHoraire()
-                );
-            }
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("accueil");
@@ -448,8 +438,7 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer un administrateur du sondage.");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitationRepository = (new InvitationRepository());
-        $invitationRepository->supprimer([$utilisateur->getLogin(), $sondage->getId()]);
+        (new InvitationService())->supprimer($utilisateur->getLogin(), $sondage->getId());
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
@@ -542,10 +531,10 @@ class ControleurSondage extends ControleurGenerique
             MessageFlash::ajouter("danger", "Vous ne pouvez pas changer vos droits d'administration.");
             return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         }
-        $invitationRepository = (new InvitationRepository());
-        $invitation = $invitationRepository->recupererParClePrimaire([$utilisateur->getLogin(), $sondage->getId()]);
-        $invitation->setEstAdministrateur($_REQUEST["estAdministrateur"]);
-        $invitationRepository->mettreAJour($invitation);
+
+        $invitationService = new InvitationService();
+        $invitation = $invitationService->recupererInvitationExistantParCle($utilisateur->getLogin(), $sondage->getId());
+        $invitationService->mettreAJour($utilisateur->getLogin(), $sondage->getId(), $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }

@@ -7,6 +7,7 @@ use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\Repository\InvitationRepository;
+use App\Noodle\Modele\Repository\UtilisateurRepository;
 use App\Noodle\Service\Exception\ServiceException;
 
 class InvitationService
@@ -92,7 +93,7 @@ class InvitationService
     public function recupererInvitationExistantParSondage(?int $idSondage) : array
     {
         $invitations = $this->recuperInvitationOuNullParSondage($idSondage);
-        if(is_null($invitations)){
+        if (is_null($invitations)) {
             throw new ServiceException("L'invitation n'existe pas");
         }
         return $invitations;
