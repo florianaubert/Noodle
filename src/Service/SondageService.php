@@ -120,4 +120,30 @@ class SondageService
             throw new ServiceException("Une erreur est survenue lors de la création du sondage.");
         }
     }
+
+    public function mettreAJour(?int $idSondage, ?string $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants, ?int $organiserAuPlusTot, ?int $eviterWeekEnd, ?string $loginConnecte){
+        if (is_null($idSondage) || is_null($titre) || is_null($dureeMinutesEvenement) || is_null($minimumParticipants) || is_null($loginConnecte)) {
+            throw new ServiceException("Données manquantes.");
+        }
+        $sondage = self::recupererSondageExistantParId($idSondage);
+        if (!$sondage) {
+            throw new ServiceException("Sondage inexistant.");
+        }
+        if (!$sondage->estAdministrateur($loginConnecte)) {
+            throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage.");
+        }
+        if ($dureeMinutesEvenement < 5) {
+            throw new ServiceException("La durée minimale d'un événement est de 5 minutes.");
+        }
+        if ($minimumParticipants < 1) {
+            throw new ServiceException("Il doit y avoir au moins 1 participant.");
+        }
+        $sondage->setTitre($_REQUEST["titre"]);
+        $sondage->setDureeMinutesEvenement($dureeMinutesEvenement);
+        $sondage->setMinimumParticipants($minimumParticipants);
+        $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
+        $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
+
+        (new SondageRepository())->mettreAJour($sondage);
+    }
 }

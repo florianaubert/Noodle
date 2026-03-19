@@ -195,54 +195,23 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($idSondage);
-        $login = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        if (!$sondage) {
-            MessageFlash::ajouter("danger", "Sondage inexistant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
-        }
-        if (!self::issetAndNotNull(["titre"])) {
-            MessageFlash::ajouter("danger", "Le titre du sondage est manquant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        if (!self::issetAndNotNull(["dureeMinutesEvenement"])) {
-            MessageFlash::ajouter("danger", "Durée du sondage manquante");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        if (!self::issetAndNotNull(["minimumParticipants"])) {
-            MessageFlash::ajouter("danger", "Nombre minimum de participants manquant");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
-        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
-        if ($dureeMinutesEvenement < 5) {
-            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        if ($minimumParticipants < 1) {
-            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $login]);
-        }
-        $dureeMinutesEvenement = (int) $_REQUEST["dureeMinutesEvenement"];
-        $minimumParticipants = (int) $_REQUEST["minimumParticipants"];
-        if ($dureeMinutesEvenement < 5) {
-            MessageFlash::ajouter("danger", "La durée minimale d'un événement est de 5 minutes.");
+
+        try {
+            $sondageService = new SondageService();
+            $sondageService->mettreAJour(
+                $idSondage,
+                    $_REQUEST["titre"] ?? null,
+                    $_REQUEST["dureeMinutesEvenement"] ?? null,
+                $_REQUEST["minimumParticipants"] ?? null,
+                $_REQUEST["organiserAuPlusTot"],
+                $_REQUEST["eviterWeekEnd"],
+                ConnexionUtilisateur::getLoginUtilisateurConnecte()
+            );
+            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
         }
-        if ($minimumParticipants < 1) {
-            MessageFlash::ajouter("danger", "Il doit y avoir au moins 1 participant.");
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => ConnexionUtilisateur::getLoginUtilisateurConnecte()]);
-        }
-        $sondage->setTitre($_REQUEST["titre"]);
-        $sondage->setDureeMinutesEvenement($dureeMinutesEvenement);
-        $sondage->setMinimumParticipants($minimumParticipants);
-        $sondage->setOrganiserAuPlusTot(isset($_REQUEST["organiserAuPlusTot"]));
-        $sondage->setEviterWeekend(isset($_REQUEST["eviterWeekEnd"]));
-        $sondageRepository->mettreAJour($sondage);
         return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
