@@ -60,7 +60,7 @@ class Creneau extends AbstractDataObject
         // In a real app we might want a more efficient update logic
         foreach ($this->getDisponibilites() as $d) {
             $repository->supprimer([
-                $d->getUtilisateur()->getLogin(),
+                $d->getLoginUtilisateur(),
                 $this->sondage->getId(),
                 $this->dateEtHoraire->format('Y-m-d H:i:s')
             ]);

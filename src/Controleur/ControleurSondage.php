@@ -8,6 +8,7 @@ use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\Repository\CreneauRepository;
 use App\Noodle\Modele\Repository\SondageRepository;
+use App\Noodle\Service\CreneauService;
 use App\Noodle\Service\DisponibiliteService;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\InvitationService;
@@ -25,21 +26,21 @@ class ControleurSondage extends ControleurGenerique
         try {
             $sondageService = new SondageService();
             $utilisateurService = new UtilisateurService();
+            $creneauService = new CreneauService();
+            $disponibiliteService = new DisponibiliteService();
+            $invitationService = new InvitationService();
 
             $sondage = $sondageService->recupererSondageExistantParCodeSecret($codeSondage);
-
-            $creneaux = (new CreneauRepository())->recupererParSondage($sondage->getId());      // A changer avec un service
-
-            $toutesDispos = (new DisponibiliteService())->recuperDisponibilitesExistantParSondage($sondage->getId()); // faire try catch
+            $idSondage = $sondage->getId();
+            $creneaux = $creneauService->recupererCreneauxExistantParSondage($idSondage);
+            $toutesDispos = $disponibiliteService->recuperDisponibilitesExistantParSondage($idSondage);
             $utilisateursRecuperes = [];
             $disponibilitesParCreneau = [];
             foreach ($toutesDispos as $dispo) {
-                $loginDispo = $dispo->getUtilisateur()->getLogin();     // qualité de code, faire une méthode $dispo->getLoginUtilisateur()
+                $loginDispo = $dispo->getLoginUtilisateur();
 
-                // Eventuellement changer en ne faisant qu'un appel à la BD
                 if (!isset($utilisateursRecuperes[$loginDispo])) {
                     $utilisateursRecuperes[$loginDispo] = $utilisateurService->recupererUtilisateurExistantParLogin($loginDispo);
-                    //faire try
                 }
                 $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
 
@@ -61,17 +62,17 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            $invitations = (new InvitationService())->recupererInvitationExistantParSondage($sondage->getId());    // faire un try catch
+            $invitations = $invitationService->recupererInvitationExistantParSondage($idSondage);
             $nombreDispos = [];
             foreach ($invitations as $invitation) {
-                $loginInvite = $invitation->getUtilisateur()->getLogin();       // qualité de code, faire une méthode $invit->getLoginUtilisateur()
+                $loginInvite = $invitation->getLoginUtilisateur();
                 $nombreDispos[$loginInvite] = 0;
                 foreach ($creneaux as $creneau) {
                     $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
                     $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
                     $estDispo = false;
                     foreach ($disposCreneau as $d) {
-                        if ($d->getUtilisateur()->getLogin() === $loginInvite) {    // qualité de code, faire une méthode $d->getLoginUtilisateur()
+                        if ($d->getLoginUtilisateur() === $loginInvite) {
                             $estDispo = true;
                             break;
                         }
@@ -82,10 +83,8 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            //$utilisateursInvites = array_map(fn($invitation) => (new UtilisateurRepository())->recupererParClePrimaire([$invitation->getUtilisateur()->getLogin()]), $invitations);
-            $utilisateursInvites = array_map(fn($invitation) => $utilisateurService->recupererUtilisateurExistantParLogin($invitation->getUtilisateur()->getLogin()), $invitations);
-            // idem pour la qualité de code
-            //faire try
+            $utilisateursInvites = array_map(fn($invitation) => $utilisateurService->recupererUtilisateurExistantParLogin(
+                $invitation->getLoginUtilisateur()), $invitations);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
@@ -114,11 +113,13 @@ class ControleurSondage extends ControleurGenerique
         }
         try {
             $sondageService = new SondageService();
+            $invitationService = new InvitationService();
             $sondages = $sondageService->recuperSondagesExistantParLoginProprietaire($loginUtilisateur);
 
             $invitationsParSondage = [];
             foreach ($sondages as $sondage) {
-                $invitationsParSondage[$sondage->getId()] = (new InvitationService())->recupererInvitationExistantParSondage($sondage->getId());  // faire try catch
+                $idSondage = $sondage->getId();
+                $invitationsParSondage[$idSondage] = $invitationService->recupererInvitationExistantParSondage($idSondage);
             }
         }
         catch(ServiceException $e){

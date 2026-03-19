@@ -75,7 +75,7 @@ class CreneauService
     {
         $creneaux = $this->recuperCreneauxOuNullParSondage($idSondage);
         if(is_null($creneaux)){
-            throw new ServiceException("Le sondage n'existe pas");
+            throw new ServiceException("Le créneau n'existe pas");
         }
         return $creneaux;
     }

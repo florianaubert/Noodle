@@ -174,7 +174,7 @@ class UtilisateurService
 
     public function recupererUtilisateurOuNullParLogin(?string $loginUtilisateur): ?Utilisateur
     {
-        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$loginUtilisateur]) ?? null;
+        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$loginUtilisateur]);
         return $utilisateur;
     }
 

@@ -20,6 +20,11 @@ class   Disponibilite extends AbstractDataObject
         return $this->utilisateur;
     }
 
+    public function getLoginUtilisateur(): ?string
+    {
+        return $this->utilisateur->getLogin();
+    }
+
     public function setUtilisateur(?Utilisateur $utilisateur): void
     {
         $this->utilisateur = $utilisateur;

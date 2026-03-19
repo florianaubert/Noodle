@@ -90,7 +90,7 @@ class InvitationRepository extends AbstractRepository
     protected function formatTableauSQL(AbstractDataObject $objet): array
     {
         return [
-            'loginUtilisateurTag' => $objet->getUtilisateur()->getLogin(),
+            'loginUtilisateurTag' => $objet->getLoginUtilisateur(),
             'idSondageTag' => $objet->getSondage()->getId(),
             'estAdministrateurTag' => $objet->estAdministrateur() ? 1 : 0,
             'presenceRequiseTag' => $objet->presenceRequise() ? 1 : 0

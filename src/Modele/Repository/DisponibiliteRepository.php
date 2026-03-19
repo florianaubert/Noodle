@@ -95,7 +95,7 @@ class DisponibiliteRepository extends AbstractRepository
     {
         /** @var Disponibilite $objet */
         return [
-            'loginUtilisateurTag' => $objet->getUtilisateur()->getLogin(),
+            'loginUtilisateurTag' => $objet->getLoginUtilisateur(),
             'idSondageTag' => $objet->getSondage()->getId(),
             'dateEtHoraireTag' => $objet->getDateEtHoraire()->format('Y-m-d H:i:s'),
             'typeTag' => $objet->getType()
