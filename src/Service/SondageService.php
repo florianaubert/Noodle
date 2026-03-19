@@ -48,7 +48,7 @@ class SondageService
      * @param string|null $loginProprietaire
      * @return Sondage[]
      */
-    public function recupererSondagesOuNullParLoginProprietaire(?string $loginProprietaire) : array
+    public function recupererSondagesOuNullParLoginParticipant(?string $loginProprietaire) : array
     {
         return (new SondageRepository())->recupererSondagesUtilisateur($loginProprietaire);
     }
@@ -58,9 +58,9 @@ class SondageService
      * @return Sondage[]
      * @throws ServiceException
      */
-    public function recuperSondagesExistantParLoginProprietaire(?string $loginProprietaire) : array
+    public function recuperSondagesExistantParLoginParticipant(?string $loginProprietaire) : array
     {
-        $sondage = $this->recupererSondagesOuNullParLoginProprietaire($loginProprietaire);
+        $sondage = $this->recupererSondagesOuNullParLoginParticipant($loginProprietaire);
         if(empty($sondage)){
             throw new ServiceException("Le sondage n'existe pas");
         }
@@ -161,5 +161,10 @@ class SondageService
 
         $sondageRepository = new SondageRepository();
         $sondageRepository->mettreAJour($sondage);
+    }
+
+    public function supprimer()
+    {
+
     }
 }
