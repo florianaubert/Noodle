@@ -216,7 +216,7 @@
                                                     {% endif %}
                                                     {% if idUtilisateur != utilisateurInvite.login and (not sondage.estAdministrateur(utilisateurInvite.login) or sondage.estProprietaire(idUtilisateur)) %}
                                                     <a class="delete"
-                                                       href="{{ route('supprimerMembre', {'idSondage': sondage.id, 'login': utilisateurInvite.login}) }}"></a>
+                                                       href="{{ route('supprimerMembre', {'idSondage': sondage.id, 'loginUtilisateur': utilisateurInvite.login}) }}"></a>
                                                     {% endif %}
                                                     {% endif %}
                                                 </div>

@@ -31,6 +31,48 @@ class InvitationRepository extends AbstractRepository
     }
 
     /**
+     * @param int[] $idSondages
+     * @return Invitation[]
+     */
+    public function recupererParSondages(array $idSondages): array
+    {
+        if (empty($idSondages)) {
+            return [];
+        }
+        
+        $placeholders = implode(',', array_fill(0, count($idSondages), '?'));
+        
+        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+            "SELECT 
+                 p.idSondage, p.estAdministrateur, p.presenceRequise, p.loginUtilisateur AS p_login,
+                 u.nomUtilisateur, u.prenomUtilisateur, u.emailUtilisateur, u.mdpHacheUtilisateur
+             FROM Participer p 
+             LEFT JOIN utilisateur u ON p.loginUtilisateur = u.loginUtilisateur
+             WHERE p.idSondage IN ($placeholders)"
+        );
+        $pdoStatement->execute(array_values($idSondages));
+        $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
+        
+        $invitations = [];
+        foreach ($data as $row) {
+            $utilisateur = new Utilisateur(
+                $row['p_login'],
+                $row['nomUtilisateur'] ?? '',
+                $row['prenomUtilisateur'] ?? '',
+                $row['emailUtilisateur'] ?? '',
+                $row['mdpHacheUtilisateur'] ?? ''
+            );
+            $invitations[] = new Invitation(
+                utilisateur: $utilisateur,
+                sondage: new Sondage(id: $row['idSondage']),
+                estAdministrateur: (bool) $row['estAdministrateur'],
+                presenceRequise: (bool) $row['presenceRequise']
+            );
+        }
+        return $invitations;
+    }
+
+    /**
      * @return Invitation[]
      */
     public function recupererParUtilisateur(string $loginUtilisateur): array
@@ -90,7 +132,7 @@ class InvitationRepository extends AbstractRepository
     protected function formatTableauSQL(AbstractDataObject $objet): array
     {
         return [
-            'loginUtilisateurTag' => $objet->getUtilisateur()->getLogin(),
+            'loginUtilisateurTag' => $objet->getLoginUtilisateur(),
             'idSondageTag' => $objet->getSondage()->getId(),
             'estAdministrateurTag' => $objet->estAdministrateur() ? 1 : 0,
             'presenceRequiseTag' => $objet->presenceRequise() ? 1 : 0
