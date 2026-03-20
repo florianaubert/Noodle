@@ -82,15 +82,12 @@ class SondageService
      */
     public function creerSondage(?DateTime $dateCreationSondage, ?string $codeSecret, ?string $loginConnecte,
                                  ?string   $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants,
-                                 ?int      $organiserAuPlusTot, ?int $eviterWeekEnd){
+                                 ?string      $organiserAuPlusTot, ?string $eviterWeekEnd){
         //Verifier que les attributs ne sont pas null
         if(is_null($dateCreationSondage) || is_null($codeSecret) || is_null($loginConnecte) || is_null($titre)
             || is_null($dureeMinutesEvenement) || is_null($minimumParticipants) || is_null($organiserAuPlusTot)
             || is_null($eviterWeekEnd)) {
             throw new ServiceException("Données manquantes pour la création du sondage.");
-        }
-        if($organiserAuPlusTot < 0 || $organiserAuPlusTot > 1 || $eviterWeekEnd < 0 || $eviterWeekEnd > 1) {
-            throw new ServiceException("Données invalides.");
         }
         if ($dureeMinutesEvenement < 5) {
             throw new ServiceException("La durée minimale d'un événement est de 5 minutes.");
@@ -117,11 +114,7 @@ class SondageService
         );
 
         $sondageRepository = new SondageRepository();
-        if ($sondageRepository->ajouter($sondage)) {
-            $invitationService->creerInvitation($proprietaire, $sondage, true, false);
-        } else {
-            throw new ServiceException("Une erreur est survenue lors de la création du sondage.");
-        }
+        $sondageRepository->ajouter($sondage);
     }
 
     /**

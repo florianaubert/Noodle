@@ -75,11 +75,11 @@ class ControleurCreneau extends ControleurGenerique
             $creneauService =  new CreneauService();
             $creneauService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
             $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger( "accueil");
         }
+        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/supprimer', name:'supprimerCreneau', methods:["GET"])]

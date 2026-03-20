@@ -111,6 +111,6 @@ class CreneauService
     }
     
     public function renseignerDisponibilites(?int $idSondage, ?String $dateEtHoraireCreneau, ?String $typeDisponibilite, ?String $loginUtilisateurConnecte): void {
-        DisponibiliteService::renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $typeDisponibilite, $loginUtilisateurConnecte);
+        (new DisponibiliteService)->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $typeDisponibilite, $loginUtilisateurConnecte);
     }
 }

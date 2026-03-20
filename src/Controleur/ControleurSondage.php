@@ -114,17 +114,19 @@ class ControleurSondage extends ControleurGenerique
         try {
             $sondageService = new SondageService();
             $invitationService = new InvitationService();
-            $sondages = $sondageService->recuperSondagesExistantParLoginParticipant($loginUtilisateur);
-
-            $listesIdSondages = array_map(fn(Sondage $sondage) => $sondage->getId(),$sondages);
-            $toutesInvitations = $invitationService->recupererInvitationsExistantsParListeSondages($listesIdSondages);
+            $sondages = $sondageService->recupererSondagesOuNullParLoginParticipant($loginUtilisateur);
             $invitationsParSondage = [];
-            foreach ($listesIdSondages as $idSondage) {
-                $invitationsParSondage[$idSondage] = [];
-            }
-            foreach ($toutesInvitations as $invitation) {
-                $idSondage = $invitation->getSondage()->getId();
-                $invitationsParSondage[$idSondage][] = $invitation;
+
+            if (!empty($sondages)) {
+                $listesIdSondages = array_map(fn(Sondage $sondage) => $sondage->getId(),$sondages);
+                $toutesInvitations = $invitationService->recupererInvitationsOuNullParListeSondages($listesIdSondages);
+                foreach ($listesIdSondages as $idSondage) {
+                    $invitationsParSondage[$idSondage] = [];
+                }
+                foreach ($toutesInvitations as $invitation) {
+                    $idSondage = $invitation->getSondage()->getId();
+                    $invitationsParSondage[$idSondage][] = $invitation;
+                }
             }
         }
         catch(ServiceException $e){
@@ -263,7 +265,7 @@ class ControleurSondage extends ControleurGenerique
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'afficherFormulaireAjoutMembre', methods:["GET"])]
-    public static function afficherFormulaireAjoutMembre(): Response
+    public static function afficherFormulaireAjoutMembre($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
@@ -272,12 +274,12 @@ class ControleurSondage extends ControleurGenerique
         try {
             $sondageService = new SondageService();
             $sondageService->afficherFomulaireAjoutMembre(
-                $_REQUEST["idSondage"] ?? null,
+                $idSondage,
                     $loginUtilisateurConnecte);
 
             // Tout le reste à déplacer, mais j'en ai besoin pour afficher la vue
             $utilisateurService = new UtilisateurService();
-            $sondage = $sondageService->recupererSondageExistantParId($_REQUEST["idSondage"] ?? null);
+            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
             if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
                 MessageFlash::ajouter("danger", "Vous n'avez pas le droit d'ajouter de membre à ce sondage.");
                 return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
@@ -304,14 +306,13 @@ class ControleurSondage extends ControleurGenerique
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'ajouterMembre', methods:["POST"])]
-    public static function ajouterMembre(): Response
+    public static function ajouterMembre($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
         try {
             $sondageService = new SondageService();
-            $idSondage = $_REQUEST["idSondage"] ?? null;
             $sondageService->ajouterMembre(
                 $idSondage,
                     $_REQUEST["login"] ?? null);
@@ -326,16 +327,14 @@ class ControleurSondage extends ControleurGenerique
     }
 
     #[Route(path: '/sondages/{idSondage}/quitter', name:'quitterSondage', methods:["GET"])]
-    public static function quitterSondage(): Response
+    public static function quitterSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
             return self::rediriger( "afficherFormulaireConnexion");
         }
-
         $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-
         try {
-            (new InvitationService())->supprimer($loginUtilisateur, $_REQUEST["idSondage"]);
+            (new InvitationService())->supprimer($loginUtilisateur, $idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return self::rediriger("accueil");
