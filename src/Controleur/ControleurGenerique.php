@@ -22,7 +22,6 @@ abstract class ControleurGenerique {
         return new Response($corpsReponse);
     }
 
-    #[NoReturn]
     protected static function rediriger(string $nomRoute, array $parametres = []): RedirectResponse
     {
         $generateurUrl = Conteneur::recupererService("generateurUrl");
@@ -50,7 +49,6 @@ abstract class ControleurGenerique {
     {
         /** @var Environment $twig */
         $twig = Conteneur::recupererService("twig");
-        $parametres["messagesFlash"] = MessageFlash::lireTousMessages();
         $corpsReponse = $twig->render($cheminVue, $parametres);
         return new Response($corpsReponse);
     }

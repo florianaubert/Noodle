@@ -1,0 +1,17 @@
+[Thu Mar 19 22:31:31 2026] PHP 8.3.30 Development Server (http://localhost:8000) started
+[Thu Mar 19 22:31:32 2026] 127.0.0.1:56300 Accepted
+[Thu Mar 19 22:31:32 2026] PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.0". You are running 8.3.30. in /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/platform_check.php:22
+Stack trace:
+#0 /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/autoload_real.php(25): require()
+#1 /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/autoload.php(22): ComposerAutoloaderInitd751713988987e9331980363e24189ce::getLoader()
+#2 /home/depinfo/Bureau/public_html/noodle-code-de-base/web/controleurFrontal.php(4): require_once('...')
+#3 {main}
+  thrown in /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/platform_check.php on line 22
+[Thu Mar 19 22:31:32 2026] 127.0.0.1:56300 [500]: GET /controleurFrontal.php?action=afficherSondage&controleur=sondage&codeSondage=DUMMYCODE - Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.0". You are running 8.3.30. in /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/platform_check.php:22
+Stack trace:
+#0 /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/autoload_real.php(25): require()
+#1 /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/autoload.php(22): ComposerAutoloaderInitd751713988987e9331980363e24189ce::getLoader()
+#2 /home/depinfo/Bureau/public_html/noodle-code-de-base/web/controleurFrontal.php(4): require_once('...')
+#3 {main}
+  thrown in /home/depinfo/Bureau/public_html/noodle-code-de-base/vendor/composer/platform_check.php on line 22
+[Thu Mar 19 22:31:32 2026] 127.0.0.1:56300 Closing
