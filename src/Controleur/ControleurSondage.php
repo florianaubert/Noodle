@@ -2,45 +2,50 @@
 
 namespace App\Noodle\Controleur;
 
+use Symfony\Component\DependencyInjection\ContainerInterface;
+
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
 use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\Repository\CreneauRepository;
-use App\Noodle\Modele\Repository\SondageRepository;
-use App\Noodle\Service\CreneauService;
-use App\Noodle\Service\DisponibiliteService;
 use App\Noodle\Service\Exception\ServiceException;
-use App\Noodle\Service\InvitationService;
-use App\Noodle\Service\SondageService;
-use App\Noodle\Service\UtilisateurService;
+use App\Noodle\Service\I_CreneauService;
+use App\Noodle\Service\I_DisponibiliteService;
+use App\Noodle\Service\I_InvitationService;
+use App\Noodle\Service\I_SondageService;
+use App\Noodle\Service\I_UtilisateurService;
 use DateTime;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurSondage extends ControleurGenerique
 {
+    public function __construct(
+        ContainerInterface $conteneur,
+        private I_SondageService $sondageService,
+        private I_UtilisateurService $utilisateurService,
+        private I_CreneauService $creneauService,
+        private I_DisponibiliteService $disponibiliteService,
+        private I_InvitationService $invitationService
+    ) {
+        parent::__construct($conteneur);
+    }
+
     #[Route(path: '/sondage/{codeSondage}', name: 'afficherSondage', requirements: ["codeSondage" => ".+"], methods: ["GET"])]
-    public static function afficherSondage($codeSondage): Response
+    public function afficherSondage($codeSondage): Response
     {
         try {
-            $sondageService = new SondageService();
-            $utilisateurService = new UtilisateurService();
-            $creneauService = new CreneauService();
-            $disponibiliteService = new DisponibiliteService();
-            $invitationService = new InvitationService();
-
-            $sondage = $sondageService->recupererSondageExistantParCodeSecret($codeSondage);
+            $sondage = $this->sondageService->recupererSondageExistantParCodeSecret($codeSondage);
             $idSondage = $sondage->getId();
-            $creneaux = $creneauService->recupererCreneauxExistantParSondage($idSondage);
-            $toutesDispos = $disponibiliteService->recuperDisponibilitesExistantParSondage($idSondage);
+            $creneaux = $this->creneauService->recupererCreneauxExistantParSondage($idSondage);
+            $toutesDispos = $this->disponibiliteService->recuperDisponibilitesExistantParSondage($idSondage);
             $utilisateursRecuperes = [];
             $disponibilitesParCreneau = [];
             foreach ($toutesDispos as $dispo) {
                 $loginDispo = $dispo->getLoginUtilisateur();
 
                 if (!isset($utilisateursRecuperes[$loginDispo])) {
-                    $utilisateursRecuperes[$loginDispo] = $utilisateurService->recupererUtilisateurExistantParLogin($loginDispo);
+                    $utilisateursRecuperes[$loginDispo] = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginDispo);
                 }
                 $dispo->setUtilisateur($utilisateursRecuperes[$loginDispo]);
 
@@ -62,7 +67,7 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            $invitations = $invitationService->recupererInvitationExistantParSondage($idSondage);
+            $invitations = $this->invitationService->recupererInvitationExistantParSondage($idSondage);
             $nombreDispos = [];
             foreach ($invitations as $invitation) {
                 $loginInvite = $invitation->getLoginUtilisateur();
@@ -83,43 +88,45 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            $utilisateursInvites = array_map(fn($invitation) => $utilisateurService->recupererUtilisateurExistantParLogin(
+            $utilisateursInvites = array_map(fn($invitation) => $this->utilisateurService->recupererUtilisateurExistantParLogin(
                 $invitation->getLoginUtilisateur()), $invitations);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
-        return self::afficherTwig('sondage/sondage.html.twig', [
+        return $this->afficherTwig('sondage/sondage.html.twig', [
             "sondage" => $sondage,
             "creneaux" => $creneaux,
             "invitations" => $invitations,
             "utilisateursInvites" => $utilisateursInvites,
             "nombreDispos" => $nombreDispos,
             "meilleurCreneau" => $meilleurCreneau,
-            "disponibilitesParCreneau" => $disponibilitesParCreneau
+            "disponibilitesParCreneau" => $disponibilitesParCreneau,
+            "estAdministrateurConnecte" => $sondage ? $this->sondageService->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()) : false,
+            "estInviteConnecte" => $sondage ? $this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()) : false,
         ]);
     }
 
     #[Route(path: '/utilisateurs/{loginUtilisateur}/sondages', name:'afficherListeMesSondages', methods:["GET"])]
-    public static function afficherListeMesSondages($loginUtilisateur): Response
+    public function afficherListeMesSondages($loginUtilisateur): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         if ($loginUtilisateur != ConnexionUtilisateur::getLoginUtilisateurConnecte()) {
             MessageFlash::ajouter("danger", "Vous devez être le titulaire du compte pour accéder à cette page.");
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
         try {
-            $sondageService = new SondageService();
-            $invitationService = new InvitationService();
-            $sondages = $sondageService->recupererSondagesOuNullParLoginParticipant($loginUtilisateur);
+            
+            
+            $sondages = $this->sondageService->recupererSondagesOuNullParLoginParticipant($loginUtilisateur);
             $invitationsParSondage = [];
 
             if (!empty($sondages)) {
                 $listesIdSondages = array_map(fn(Sondage $sondage) => $sondage->getId(),$sondages);
-                $toutesInvitations = $invitationService->recupererInvitationsOuNullParListeSondages($listesIdSondages);
+                $toutesInvitations = $this->invitationService->recupererInvitationsOuNullParListeSondages($listesIdSondages);
                 foreach ($listesIdSondages as $idSondage) {
                     $invitationsParSondage[$idSondage] = [];
                 }
@@ -131,33 +138,33 @@ class ControleurSondage extends ControleurGenerique
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
-        return self::afficherTwig('sondage/listeSondagesUtilisateur.html.twig', [
+        return $this->afficherTwig('sondage/listeSondagesUtilisateur.html.twig', [
             'sondages' => $sondages,
             'invitationsParSondage' => $invitationsParSondage
         ]);
     }
 
     #[Route(path: '/sondages/nouveau', name:'afficherFormulaireCreationSondage', methods:["GET"])]
-    public static function afficherFormulaireCreationSondage(): Response
+    public function afficherFormulaireCreationSondage(): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        return self::afficherTwig('sondage/creationSondage.html.twig');
+        return $this->afficherTwig('sondage/creationSondage.html.twig');
     }
 
     #[Route(path: '/sondages/nouveau', name:'creerSondage', methods:["POST"])]
-    public static function creerSondage(): Response
+    public function creerSondage(): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try{
-            $sondageService = new SondageService();
+            
             $codeSecret = MotDePasse::genererChaineAleatoireHexa();
-            $sondageService->creerSondage(
+            $this->sondageService->creerSondage(
                 new DateTime('now'),
                 $codeSecret,
                 ConnexionUtilisateur::getLoginUtilisateurConnecte(),
@@ -170,44 +177,44 @@ class ControleurSondage extends ControleurGenerique
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "afficherFormulaireCreationSondage");
+            return $this->rediriger( "afficherFormulaireCreationSondage");
         }
         MessageFlash::ajouter("success", "Le sondage a bien été créé !");
-        return self::rediriger("afficherSondage", ["codeSondage" => $codeSecret]);
+        return $this->rediriger("afficherSondage", ["codeSondage" => $codeSecret]);
     }
 
     #[Route(path: '/sondages/{idSondage}/modifier', name:'afficherFormulaireMiseAJourSondage', methods:["GET"])]
-    public static function afficherFormulaireMiseAJourSondage($idSondage): Response
+    public function afficherFormulaireMiseAJourSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $sondageService = new SondageService();
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
-            if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+            
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            if (!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
                 MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage.");
-                return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+                return $this->rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
             }
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+            return $this->rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
-        return self::afficherTwig('sondage/modificationSondage.html.twig', ['sondage' => $sondage]);
+        return $this->afficherTwig('sondage/modificationSondage.html.twig', ['sondage' => $sondage]);
     }
 
     #[Route(path: '/sondages/{idSondage}/modifier', name:'mettreAJourSondage', methods:["POST"])]
-    public static function mettreAJourSondage($idSondage): Response
+    public function mettreAJourSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $sondageService = new SondageService();
-            $sondageService->mettreAJour(
+            
+            $this->sondageService->mettreAJour(
                 $idSondage,
                     $_REQUEST["titre"] ?? null,
                     $_REQUEST["dureeMinutesEvenement"] ?? null,
@@ -216,164 +223,164 @@ class ControleurSondage extends ControleurGenerique
                 (int) $_REQUEST["eviterWeekEnd"] ?? 0,
                 $loginUtilisateurConnecte
             );
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+            return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
         MessageFlash::ajouter("success", "Le sondage a bien été mis à jour !");
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/supprimer', name:'supprimerSondage', methods:["GET"])]
-    public static function supprimerSondage($idSondage): Response
+    public function supprimerSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $sondageService = new SondageService();
-            $sondageService->supprimerSondage($idSondage, $loginUtilisateurConnecte);
+            
+            $this->sondageService->supprimerSondage($idSondage, $loginUtilisateurConnecte);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+            return $this->rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
         MessageFlash::ajouter("success", "Le sondage a bien été supprimé !");
-        return self::rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+        return $this->rediriger("afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
     }
 
     #[Route(path: '/sondages/{idSondage}/reinitialiser', name:'reinitialiserSondage', methods:["GET"])]
-    public static function reinitialiserSondage($idSondage): Response
+    public function reinitialiserSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try{
-            $sondageService = new SondageService();
-            $sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            
+            $this->sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+            return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
         MessageFlash::ajouter("success", "Le sondage a bien été réinitialisé !");
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'afficherFormulaireAjoutMembre', methods:["GET"])]
-    public static function afficherFormulaireAjoutMembre($idSondage): Response
+    public function afficherFormulaireAjoutMembre($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $sondageService = new SondageService();
-            $utilisateurs = $sondageService->afficherFomulaireAjoutMembre(
+            
+            $utilisateurs = $this->sondageService->afficherFomulaireAjoutMembre(
                 $idSondage,
                     $loginUtilisateurConnecte);
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         }
         catch(ServiceException $e){
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
+            return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
         }
-        return self::afficherTwig('sondage/ajoutMembreSondage.html.twig', [
+        return $this->afficherTwig('sondage/ajoutMembreSondage.html.twig', [
             'sondage' => $sondage,
             'utilisateurs' => $utilisateurs
         ]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'ajouterMembre', methods:["POST"])]
-    public static function ajouterMembre($idSondage): Response
+    public function ajouterMembre($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $sondageService = new SondageService();
-            $sondageService->ajouterMembre(
+            
+            $this->sondageService->ajouterMembre(
                 $idSondage,
                     $_REQUEST["login"] ?? null);
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         }
         catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
         MessageFlash::ajouter("success", "Membre ajouté");
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/quitter', name:'quitterSondage', methods:["GET"])]
-    public static function quitterSondage($idSondage): Response
+    public function quitterSondage($idSondage): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            (new InvitationService())->supprimer($loginUtilisateur, $idSondage);
+            $this->invitationService->supprimer($loginUtilisateur, $idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
         MessageFlash::ajouter("success", "Vous avez quitté le sondage.");
-        return self::rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateur]);
+        return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateur]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{loginUtilisateur}/supprimer', name:'supprimerMembre', methods:["GET"])]
-    public static function supprimerMembre($idSondage, $loginUtilisateur): Response
+    public function supprimerMembre($idSondage, $loginUtilisateur): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $sondageService = new SondageService();
-            $sondage = $sondageService->recupererSondageExistantParId($idSondage);
-            $sondageService->supprimerMembre($loginUtilisateur, $idSondage);
+            
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            $this->sondageService->supprimerMembre($loginUtilisateur, $idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoire', methods:["GET"])]
-    public static function changerPresenceObligatoire($idSondage, $login): Response
+    public function changerPresenceObligatoire($idSondage, $login): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $sondageService = new SondageService();
-            $sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"]);
-            $sondage= $sondageService->recupererSondageExistantParId($idSondage);
+            
+            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"]);
+            $sondage= $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error",  $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministration', methods:["GET"])]
-    public static function changerDroitsAdministration($idSondage, $login): Response
+    public function changerDroitsAdministration($idSondage, $login): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $sondageService = new SondageService();
-            $sondageService->changerDroitsAdministration($login, $idSondage, $_REQUEST['estAdministrateur']);
-            $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
+            
+            $this->sondageService->changerDroitsAdministration($login, $idSondage, $_REQUEST['estAdministrateur']);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 }

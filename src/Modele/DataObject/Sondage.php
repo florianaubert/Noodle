@@ -2,7 +2,6 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-use App\Noodle\Modele\Repository\InvitationRepository;
 use DateTime;
 
 class Sondage extends AbstractDataObject
@@ -117,14 +116,5 @@ class Sondage extends AbstractDataObject
         return $this->proprietaire && $this->proprietaire->getLogin() === $login;
     }
 
-    public function estAdministrateur(?string $login): bool {
-        if ($this->estProprietaire($login)) return true;
-        $invitation = (new InvitationRepository())->recupererParClePrimaire([$login, $this->id]);
-        return $invitation && $invitation->estAdministrateur();
+    
     }
-
-    public function estInvite(?string $login): bool {
-        $invitation = (new InvitationRepository())->recupererParClePrimaire([$login, $this->id]);
-        return $invitation !== null;
-    }
-}

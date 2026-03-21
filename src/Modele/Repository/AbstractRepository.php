@@ -6,6 +6,10 @@ use App\Noodle\Modele\DataObject\AbstractDataObject;
 
 abstract class AbstractRepository
 {
+    public function __construct(protected ConnexionBaseDeDonnees $connexionBaseDeDonnees)
+    {
+    }
+
     /**
      * @param AbstractDataObject $objet
      * @return bool
@@ -24,13 +28,13 @@ abstract class AbstractRepository
 
         $sql = "INSERT INTO $nomDeTable ($nomColonnes) VALUES ($valueColonnesStr)";
 
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
 
         $retour = $pdoStatement->execute($this->formatTableauSQL($objet));
 
         // Gestion de l'auto-increment uniquement pour clé primaire simple
         if ($retour) {
-            $id = ConnexionBaseDeDonnees::getPdo()->lastInsertId();
+            $id = $this->connexionBaseDeDonnees->getPdo()->lastInsertId();
             if (method_exists($objet, 'setAttributAutoIncrement')) {
                 $objet->setAttributAutoIncrement($id);
             }
@@ -46,22 +50,22 @@ abstract class AbstractRepository
     {
         $nomsColonnes = $this->getNomsColonnes();
         $valuesColonnes = $nomsColonnes;
-        for($i = 0; $i < count($valuesColonnes); $i++) {
+        for ($i = 0; $i < count($valuesColonnes); $i++) {
             $valuesColonnes[$i] = ":" . $valuesColonnes[$i] . "Tag";
         }
         $valeurSET = [];
-        for($j = 0; $j < count($nomsColonnes); $j++) {
+        for ($j = 0; $j < count($nomsColonnes); $j++) {
             $valeurSET[$j] = $nomsColonnes[$j] . "= " . $valuesColonnes[$j];
         }
         $nomsClesPrimaires = $this->getNomClePrimaire();
         $valeurWHERE = [];
-        for($j = 0; $j < count($nomsClesPrimaires); $j++) {
-            $valeurWHERE[$j] = $nomsClesPrimaires[$j] . "= :" . $nomsClesPrimaires[$j]. "Tag";
+        for ($j = 0; $j < count($nomsClesPrimaires); $j++) {
+            $valeurWHERE[$j] = $nomsClesPrimaires[$j] . "= :" . $nomsClesPrimaires[$j] . "Tag";
         }
         $finalValeurSET = join(",", $valeurSET);
-        $finalValeurWHERE = join (" AND ", $valeurWHERE);
+        $finalValeurWHERE = join(" AND ", $valeurWHERE);
         $sql = "UPDATE {$this->getNomTable()} SET $finalValeurSET WHERE $finalValeurWHERE;";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
         $values = $this->formatTableauSQL($objet);
         $pdoStatement->execute($values);
     }
@@ -76,14 +80,14 @@ abstract class AbstractRepository
         $valeurWHERE = [];
         $valeurEXECUTE = [];
 
-        for($j = 0; $j < count($nomsClesPrimaires); $j++) {
+        for ($j = 0; $j < count($nomsClesPrimaires); $j++) {
             $paramKey = $nomsClesPrimaires[$j] . 'Tag';
             $valeurWHERE[] = $nomsClesPrimaires[$j] . "= :" . $paramKey;
             $valeurEXECUTE[$paramKey] = $valeurClePrimaire[$j];
         }
-        $finalValeurWHERE = join (" AND ", $valeurWHERE);
+        $finalValeurWHERE = join(" AND ", $valeurWHERE);
         $sql = "DELETE FROM {$this->getNomTable()} WHERE $finalValeurWHERE;";
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
 
         $pdoStatement->execute($valeurEXECUTE);
         return $pdoStatement->rowCount() > 0;
@@ -109,7 +113,7 @@ abstract class AbstractRepository
 
         $sql = "SELECT * from $nomDeTable WHERE $finalValeursWHERE";
 
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
         $pdoStatement->execute($valeursEXECUTE);
         $objetFormatTableau = $pdoStatement->fetch();
 
@@ -120,7 +124,7 @@ abstract class AbstractRepository
      * @param mixed|null $valeurClePrimaire
      * @return AbstractDataObject|AbstractDataObject[]|null
      */
-    public function recuperer(mixed $valeurClePrimaire = null): AbstractDataObject|array|null
+    public function recuperer(mixed $valeurClePrimaire = null): AbstractDataObject|array |null
     {
         if ($valeurClePrimaire !== null) {
             return $this->recupererParClePrimaire([$valeurClePrimaire]);
@@ -129,7 +133,7 @@ abstract class AbstractRepository
         $nomDeTable = $this->getNomTable();
         $sql = "SELECT * FROM $nomDeTable";
 
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
 
         $pdoStatement->execute();
 
@@ -163,5 +167,5 @@ abstract class AbstractRepository
      * @param array $objetFormatTableau
      * @return AbstractDataObject
      */
-    protected abstract function construireDepuisTableauSQL(array $objetFormatTableau) : AbstractDataObject;
+    protected abstract function construireDepuisTableauSQL(array $objetFormatTableau): AbstractDataObject;
 }

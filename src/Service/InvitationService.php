@@ -6,16 +6,37 @@ use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
-use App\Noodle\Modele\Repository\InvitationRepository;
+use App\Noodle\Modele\Repository\I_InvitationRepository;
 use App\Noodle\Service\Exception\ServiceException;
 
-class InvitationService
+class InvitationService implements I_InvitationService
 {
+    public function __construct(
+        private I_InvitationRepository $invitationRepository,
+        private I_SondageService $sondageService
+    ){}
+
+    public function estAdministrateur(Sondage $sondage, ?string $login): bool {
+        if ($login === null) return false;
+        if ($sondage->estProprietaire($login)) return true;
+        
+        $invitation = $this->recuperInvitationOuNullParCle($login, $sondage->getId());
+        return $invitation && $invitation->estAdministrateur();
+    }
+
+    public function estInvite(Sondage $sondage, ?string $login): bool {
+        if ($login === null) return false;
+        if ($sondage->estProprietaire($login)) return true;
+
+        $invitation = $this->recuperInvitationOuNullParCle($login, $sondage->getId());
+        return $invitation !== null;
+    }
+
     public function creerInvitation(?Utilisateur $utilisateur, ?Sondage $sondage, ?bool $estAdministrateur, ?bool $presenceRequise) {
         if (is_null($utilisateur) || is_null($sondage) ||  is_null($estAdministrateur) || is_null($presenceRequise)) {
             throw new ServiceException("Informations manquantes pour la création de l'invitation.");
         }
-        $ajout = (new InvitationRepository())->ajouter(new Invitation(
+        $ajout = $this->invitationRepository->ajouter(new Invitation(
             utilisateur: $utilisateur,
             sondage: $sondage,
             estAdministrateur: $estAdministrateur,
@@ -33,7 +54,7 @@ class InvitationService
         if ($loginConnecte !== $loginUtilisateur) {
             throw new ServiceException("Vous n'êtes pas titulaire de ce compte.");
         }
-        $sondage = (new SondageService())->recuperSondageOuNullParId($idSondage);
+        $sondage = $this->sondageService->recuperSondageOuNullParId($idSondage);
         if (!$sondage) {
             throw new ServiceException("Sondage inexistant.");
         }
@@ -44,8 +65,7 @@ class InvitationService
             throw new ServiceException("Vous ne pouvez pas quitter ce sondage");
         }
 
-        $invitationRepository = new InvitationRepository();
-        $invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
+        $this->invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
     }
 
     public function supprimerInvitation(?string $loginUtilisateur, ?int $idSondage): void
@@ -53,8 +73,7 @@ class InvitationService
         if (is_null($loginUtilisateur) || is_null($idSondage)) {
             throw new ServiceException("Données manquantes.");
         }
-        $invitationRepository = new InvitationRepository();
-        $invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
+        $this->invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
     }
 
     public function mettreAJour(?string $loginUtilisateur, ?int $idSondage, ?bool $prensenceRequise, ?bool $estAdministrateur): void
@@ -67,12 +86,12 @@ class InvitationService
         $invitation->setPresenceRequise($prensenceRequise);
         $invitation->setEstAdministrateur($estAdministrateur);
 
-        (new InvitationRepository())->mettreAJour($invitation);
+        $this->invitationRepository->mettreAJour($invitation);
     }
 
     public function recuperInvitationOuNullParCle(?string $loginUtilisateur, ?int $idSondage) : ?Invitation
     {
-        return (new InvitationRepository())->recupererParClePrimaire([$loginUtilisateur, $idSondage]);
+        return $this->invitationRepository->recupererParClePrimaire([$loginUtilisateur, $idSondage]);
     }
 
     /**
@@ -89,7 +108,7 @@ class InvitationService
 
     public function recuperInvitationOuNullParSondage(?int $idSondage) : array|null
     {
-        return (new InvitationRepository())->recupererParSondage($idSondage);
+        return $this->invitationRepository->recupererParSondage($idSondage);
     }
 
     /**
@@ -106,7 +125,7 @@ class InvitationService
 
     public function recupererInvitationsOuNullParListeSondages(array $idSondages) : array
     {
-        return (new InvitationRepository())->recupererParSondages($idSondages);
+        return $this->invitationRepository->recupererParSondages($idSondages);
     }
 
     public function recupererInvitationsExistantsParListeSondages(array $idSondages) : array

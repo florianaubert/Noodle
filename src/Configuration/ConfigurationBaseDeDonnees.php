@@ -2,7 +2,8 @@
 
 namespace App\Noodle\Configuration;
 
-class ConfigurationBaseDeDonnees {
+class ConfigurationBaseDeDonnees implements I_ConfigurationBaseDeDonnees
+{
 
     static private array $configurationBaseDeDonnees = array(
         'nomHote' => 'webinfo.iutmontp.univ-montp2.fr',

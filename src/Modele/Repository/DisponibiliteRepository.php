@@ -9,14 +9,14 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 use DateTime;
 use PDO;
 
-class DisponibiliteRepository extends AbstractRepository
+class DisponibiliteRepository extends AbstractRepository implements I_DisponibiliteRepository
 {
     /**
      * @return Disponibilite[]
      */
     public function recupererParSondage(int $idSondage): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM etreDisponible WHERE idSondage = :idSondage"
         );
         $pdoStatement->execute(['idSondage' => $idSondage]);
@@ -36,7 +36,7 @@ class DisponibiliteRepository extends AbstractRepository
      */
     public function recupererParUtilisateur(string $loginUtilisateur): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM etreDisponible WHERE loginUtilisateur = :loginUtilisateur"
         );
         $pdoStatement->execute(['loginUtilisateur' => $loginUtilisateur]);
@@ -56,7 +56,7 @@ class DisponibiliteRepository extends AbstractRepository
      */
     public function recupererParCreneau(int $idSondage, string $dateEtHoraire): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM etreDisponible 
              WHERE idSondage = :idSondage 
              AND dateEtHoraire = :dateEtHoraire"

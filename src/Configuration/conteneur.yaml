@@ -1,0 +1,84 @@
+parameters:
+
+services:
+  # Twig
+  Twig\Loader\FilesystemLoader:
+    class: Twig\Loader\FilesystemLoader
+    arguments: ['%project_root%/src/vue/']
+  Twig\Environment:
+    class: Twig\Environment
+    arguments:
+      $loader: '@Twig\Loader\FilesystemLoader'
+      $options:
+        autoescape: 'html'
+        strict_variables: true
+        debug: true
+
+  # Configuration DB
+  App\Noodle\Configuration\ConfigurationBaseDeDonnees:
+    class: App\Noodle\Configuration\ConfigurationBaseDeDonnees
+
+  App\Noodle\Modele\Repository\ConnexionBaseDeDonnees:
+    class: App\Noodle\Modele\Repository\ConnexionBaseDeDonnees
+    arguments: ['@App\Noodle\Configuration\ConfigurationBaseDeDonnees']
+
+  # Repositories
+  App\Noodle\Modele\Repository\UtilisateurRepository:
+    class: App\Noodle\Modele\Repository\UtilisateurRepository
+    arguments: ['@App\Noodle\Modele\Repository\ConnexionBaseDeDonnees']
+
+  App\Noodle\Modele\Repository\SondageRepository:
+    class: App\Noodle\Modele\Repository\SondageRepository
+    arguments: ['@App\Noodle\Modele\Repository\ConnexionBaseDeDonnees']
+
+  App\Noodle\Modele\Repository\CreneauRepository:
+    class: App\Noodle\Modele\Repository\CreneauRepository
+    arguments: ['@App\Noodle\Modele\Repository\ConnexionBaseDeDonnees']
+
+  App\Noodle\Modele\Repository\DisponibiliteRepository:
+    class: App\Noodle\Modele\Repository\DisponibiliteRepository
+    arguments: ['@App\Noodle\Modele\Repository\ConnexionBaseDeDonnees']
+
+  App\Noodle\Modele\Repository\InvitationRepository:
+    class: App\Noodle\Modele\Repository\InvitationRepository
+    arguments: ['@App\Noodle\Modele\Repository\ConnexionBaseDeDonnees', '@App\Noodle\Modele\Repository\UtilisateurRepository']
+
+  # Services
+  App\Noodle\Service\UtilisateurService:
+    class: App\Noodle\Service\UtilisateurService
+    arguments: ['@App\Noodle\Modele\Repository\UtilisateurRepository']
+
+  App\Noodle\Service\CreneauService:
+    lazy: true
+    class: App\Noodle\Service\CreneauService
+    arguments: ['@App\Noodle\Modele\Repository\CreneauRepository', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\DisponibiliteService']
+
+  App\Noodle\Service\DisponibiliteService:
+    class: App\Noodle\Service\DisponibiliteService
+    arguments: ['@App\Noodle\Modele\Repository\DisponibiliteRepository', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService']
+
+  App\Noodle\Service\InvitationService:
+    lazy: true
+    class: App\Noodle\Service\InvitationService
+    arguments: ['@App\Noodle\Modele\Repository\InvitationRepository', '@App\Noodle\Service\SondageService']
+
+  App\Noodle\Service\SondageService:
+    class: App\Noodle\Service\SondageService
+    arguments: ['@App\Noodle\Modele\Repository\SondageRepository', '@App\Noodle\Service\InvitationService', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Service\CreneauService']
+
+  # Controleurs
+  App\Noodle\Controleur\ControleurUtilisateur:
+    class: App\Noodle\Controleur\ControleurUtilisateur
+    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService']
+
+  App\Noodle\Controleur\ControleurCreneau:
+    class: App\Noodle\Controleur\ControleurCreneau
+    arguments: ['@service_container', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\DisponibiliteService']
+
+  App\Noodle\Controleur\ControleurSondage:
+    class: App\Noodle\Controleur\ControleurSondage
+    arguments: ['@service_container', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\DisponibiliteService', '@App\Noodle\Service\InvitationService']
+
+  App\Noodle\Controleur\ControleurBase:
+    class: App\Noodle\Controleur\ControleurBase
+    arguments: ['@service_container']

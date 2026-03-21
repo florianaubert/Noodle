@@ -2,59 +2,71 @@
 
 namespace App\Noodle\Controleur;
 
+use Symfony\Component\DependencyInjection\ContainerInterface;
+
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MessageFlash;
-use App\Noodle\Service\CreneauService;
 use App\Noodle\Service\Exception\ServiceException;
-use App\Noodle\Service\SondageService;
+use App\Noodle\Service\I_CreneauService;
+use App\Noodle\Service\I_SondageService;
+use App\Noodle\Service\I_DisponibiliteService;
 use DateTime;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurCreneau extends ControleurGenerique
 {
+    public function __construct(
+        ContainerInterface $conteneur,
+        private I_CreneauService $creneauService,
+        private I_SondageService $sondageService,
+        private I_DisponibiliteService $disponibiliteService
+    ) {
+        parent::__construct($conteneur);
+    }
+
     #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'afficherFormulaireCreationCreneau', methods:["GET"])]
-    public static function afficherFormulaireCreationCreneau($idSondage): Response {
+    public function afficherFormulaireCreationCreneau($idSondage): Response {
         if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $sondage = (new CreneauService())->verifierDroitsCreationCreneau($idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            return self::afficherTwig('creneau/creationCreneau.html.twig', ['sondage' => $sondage]);
+            $sondage = $this->creneauService->verifierDroitsCreationCreneau($idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            return $this->afficherTwig('creneau/creationCreneau.html.twig', ['sondage' => $sondage]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'creerCreneau', methods:["POST"])]
-    public static function creerCreneau($idSondage): Response {
+    public function creerCreneau($idSondage): Response {
         if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $creneauService =  new CreneauService();
-            $creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateur);
-            $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-            return self::rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+            
+            $this->creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateur);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return $this->rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'afficherFormulaireInscriptionCreneau', methods:["GET"])]
-    public static function afficherFormulaireInscriptionCreneau($idSondage, $dateEtHoraireCreneau): Response {
+    public function afficherFormulaireInscriptionCreneau($idSondage, $dateEtHoraireCreneau): Response {
         if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            [$sondage, $creneau] = (new CreneauService())->verifierDroitsInscriptionCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            $disponibilite = $creneau->getDisponibiliteUtilisateur(ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            [$sondage, $creneau] = $this->creneauService->verifierDroitsInscriptionCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $disponibilite = $this->disponibiliteService->recuperDisponibilitesOuNullParCle(ConnexionUtilisateur::getLoginUtilisateurConnecte(), $idSondage, new DateTime($dateEtHoraireCreneau));
             $typeDispo = $disponibilite !== null ? $disponibilite->getType() : null;
             $dureeMinutes = $sondage->getDureeMinutesEvenement() ?? 0;
-            return self::afficherTwig('creneau/inscriptionCreneau.html.twig', [
+            return $this->afficherTwig('creneau/inscriptionCreneau.html.twig', [
                 "sondage" => $sondage,
                 "creneau" => $creneau,
                 "typeDispo" => $typeDispo,
@@ -62,39 +74,39 @@ class ControleurCreneau extends ControleurGenerique
             ]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger("accueil");
+            return $this->rediriger("accueil");
         }
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'renseignerDisponibilites', methods:["POST"])]
-    public static function renseignerDisponibilites($idSondage, $dateEtHoraireCreneau) : Response {
+    public function renseignerDisponibilites($idSondage, $dateEtHoraireCreneau) : Response {
         if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $creneauService =  new CreneauService();
-            $creneauService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
+            
+            $this->creneauService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
-        return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
     #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/supprimer', name:'supprimerCreneau', methods:["GET"])]
-    public static function supprimerCreneau($idSondage, $dateEtHoraireCreneau): Response {
+    public function supprimerCreneau($idSondage, $dateEtHoraireCreneau): Response {
         if(!ConnexionUtilisateur::estConnecte()) {
-            return self::rediriger( "afficherFormulaireConnexion");
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            $creneauService =  new CreneauService();
-            $creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
-            $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-            return self::rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+            
+            $this->creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
-            return self::rediriger( "accueil");
+            return $this->rediriger( "accueil");
         }
     }
 }

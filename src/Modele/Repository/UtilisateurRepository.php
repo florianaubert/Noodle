@@ -6,11 +6,11 @@ use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use PDO;
 
-class UtilisateurRepository extends AbstractRepository
+class UtilisateurRepository extends AbstractRepository implements I_UtilisateurRepository
 {
     public function recupererParEmail(string $email): ?Utilisateur
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM utilisateur WHERE emailUtilisateur = :email"
         );
         $pdoStatement->execute(['email' => $email]);
@@ -33,7 +33,7 @@ class UtilisateurRepository extends AbstractRepository
      * @return Utilisateur[]
      */
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT DISTINCT 
                         loginUtilisateur, nomUtilisateur, prenomUtilisateur
                         FROM utilisateur

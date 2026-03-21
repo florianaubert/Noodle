@@ -6,12 +6,18 @@ use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
-use App\Noodle\Modele\Repository\DisponibiliteRepository;
+use App\Noodle\Modele\Repository\I_DisponibiliteRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
 
-class DisponibiliteService
+class DisponibiliteService implements I_DisponibiliteService
 {
+    public function __construct(
+        private I_DisponibiliteRepository $disponibiliteRepository,
+        private I_SondageService $sondageService,
+        private I_UtilisateurService $utilisateurService
+    ){}
+
     private function ajouter(?Utilisateur $utilisateur, ?Sondage $sondage, DateTime $dateEtHoraire, string $typeDisponibilite)
     {
         if (is_null($utilisateur) || is_null($sondage) ||  is_null($dateEtHoraire) || is_null($typeDisponibilite)) {
@@ -23,7 +29,7 @@ class DisponibiliteService
             dateEtHoraire: $dateEtHoraire,
             type: $typeDisponibilite
         );
-        (new DisponibiliteRepository())->ajouter($nouvelleDispo);
+        $this->disponibiliteRepository->ajouter($nouvelleDispo);
     }
 
     private function mettreAJour(?string $loginUtilisateur, ?int $idSondage, ?DateTime $dateEtHoraire, ?string $typeDisponibilite)
@@ -31,13 +37,13 @@ class DisponibiliteService
         if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($dateEtHoraire) || is_null($typeDisponibilite)) {
             throw new ServiceException("Données manquantes.");
         }
-        $disponibilite = (new DisponibiliteService)->recuperDisponibilitesOuNullParCle($loginUtilisateur, $idSondage, $dateEtHoraire);
+        $disponibilite = self::recuperDisponibilitesOuNullParCle($loginUtilisateur, $idSondage, $dateEtHoraire);
         if ($disponibilite === null){
             throw new ServiceException("Invitation inexistante.");
         }
 
         $disponibilite->setType($typeDisponibilite);
-        (new DisponibiliteRepository())->mettreAJour($disponibilite);
+        $this->disponibiliteRepository->mettreAJour($disponibilite);
     }
 
     public function supprimer(?string $loginUtilisateur, ?int $idSondage, ?DateTime $dateEtHoraire): void
@@ -49,22 +55,21 @@ class DisponibiliteService
         if ($loginConnecte !== $loginUtilisateur) {
             throw new ServiceException("Vous n'êtes pas titulaire de ce compte.");
         }
-        $sondage = (new SondageService())->recuperSondageOuNullParId($idSondage);
+        $sondage = $this->sondageService->recuperSondageOuNullParId($idSondage);
         if (!$sondage) {
             throw new ServiceException("Sondage inexistant.");
         }
-        if (!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+        if (!$this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'êtes pas invité à ce sondage.");
         }
 
-        $disponibiliteRepository = new DisponibiliteRepository();
-        $disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraire ? $dateEtHoraire->format('Y-m-d H:i:s') : null]);
+        $this->disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraire ? $dateEtHoraire->format('Y-m-d H:i:s') : null]);
 
     }
 
     public function recuperDisponibilitesOuNullParSondage(?int $idSondage) : array|null
     {
-        return (new DisponibiliteRepository())->recupererParSondage($idSondage);
+        return $this->disponibiliteRepository->recupererParSondage($idSondage);
     }
 
     /**
@@ -81,7 +86,7 @@ class DisponibiliteService
 
     public function recuperDisponibilitesOuNullParCle(?string $loginUtilisateurConnecte, ?int $idSondage, ?DateTime $dateEtHoraireCreneau) : ?Disponibilite
     {
-        return (new DisponibiliteRepository())->recupererParClePrimaire([$loginUtilisateurConnecte, $idSondage, $dateEtHoraireCreneau ? $dateEtHoraireCreneau->format('Y-m-d H:i:s') : null]);
+        return $this->disponibiliteRepository->recupererParClePrimaire([$loginUtilisateurConnecte, $idSondage, $dateEtHoraireCreneau ? $dateEtHoraireCreneau->format('Y-m-d H:i:s') : null]);
     }
 
     /**
@@ -100,11 +105,11 @@ class DisponibiliteService
         if(is_null($typeDisponibilite)) {
             throw new ServiceException("Disponibilité manquante!");
         }
-        $sondage = (new SondageService())->recuperSondageOuNullParId($idSondage);
+        $sondage = $this->sondageService->recuperSondageOuNullParId($idSondage);
         if ($sondage === null){
             throw new ServiceException("Sondage inexistant.");
         }
-        if(!$sondage->estInvite($loginUtilisateurConnecte)) {
+        if(!$this->sondageService->estInvite($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous ne pouvez pas vous inscrire à ce créneau!");
         }
         $dispoExistante = self::recuperDisponibilitesOuNullParCle($loginUtilisateurConnecte, $idSondage, new DateTime($dateEtHoraireCreneau));
@@ -117,7 +122,7 @@ class DisponibiliteService
                 $dispoExistante->setType($typeDisponibilite);
                 self::mettreAJour($loginUtilisateurConnecte, $idSondage, new DateTime($dateEtHoraireCreneau), $typeDisponibilite);
             } else {
-                $utilisateur = (new UtilisateurService())->recupererUtilisateurOuNullParLogin($loginUtilisateurConnecte);
+                $utilisateur = $this->utilisateurService->recupererUtilisateurOuNullParLogin($loginUtilisateurConnecte);
                 if ($utilisateur === null) {
                     throw new ServiceException("Utilisateur inconnu.");
                 }

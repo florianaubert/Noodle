@@ -4,16 +4,29 @@ namespace App\Noodle\Service;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\Repository\SondageRepository;
+use App\Noodle\Modele\Repository\I_SondageRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
 
-class SondageService
+class SondageService implements I_SondageService
 {
+    public function estAdministrateur(Sondage $sondage, ?string $login): bool {
+        return $this->invitationService->estAdministrateur($sondage, $login);
+    }
+    public function estInvite(Sondage $sondage, ?string $login): bool {
+        return $this->invitationService->estInvite($sondage, $login);
+    }
+
+    public function __construct(
+        private I_SondageRepository $sondageRepository,
+        private I_InvitationService $invitationService,
+        private I_UtilisateurService $utilisateurService,
+        private I_CreneauService $creneauService
+    ) {}
 
     public function recuperSondageOuNullParId(?int $idSondage) : ?Sondage        // ou bien faire directement recuperer($idSondage)
     {
-        return (new SondageRepository())->recupererParClePrimaire([$idSondage]);
+        return $this->sondageRepository->recupererParClePrimaire([$idSondage]);
     }
 
     /**
@@ -30,7 +43,7 @@ class SondageService
 
     public function recupererSondageOuNullParCodeSecret(?string $codeSecret) : ?Sondage
     {
-        return (new SondageRepository())->recupererParCodeSecret($codeSecret);
+        return $this->sondageRepository->recupererParCodeSecret($codeSecret);
     }
 
     /**
@@ -51,7 +64,7 @@ class SondageService
      */
     public function recupererSondagesOuNullParLoginParticipant(?string $loginProprietaire) : array
     {
-        return (new SondageRepository())->recupererSondagesUtilisateur($loginProprietaire);
+        return $this->sondageRepository->recupererSondagesUtilisateur($loginProprietaire);
     }
 
     /**
@@ -96,10 +109,10 @@ class SondageService
             throw new ServiceException("Il doit y avoir au moins 1 participant.");
         }
 
-        $invitationService = new InvitationService();
-        $utilisateurService = new UtilisateurService();
+        
+        
 
-        $proprietaire = $utilisateurService->recupererUtilisateurExistantParLogin($loginConnecte);
+        $proprietaire = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginConnecte);
 
         $sondage = new Sondage(
             null,
@@ -113,8 +126,8 @@ class SondageService
             eviterWeekend: $eviterWeekEnd
         );
 
-        $sondageRepository = new SondageRepository();
-        $sondageRepository->ajouter($sondage);
+        
+        $this->sondageRepository->ajouter($sondage);
     }
 
     /**
@@ -138,7 +151,7 @@ class SondageService
             throw new ServiceException("Données invalides.");
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        if (!$this->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage.");
         }
         if ($dureeMinutesEvenement < 5) {
@@ -153,8 +166,8 @@ class SondageService
         $sondage->setOrganiserAuPlusTot($organiserAuPlusTot);
         $sondage->setEviterWeekend($eviterWeekEnd);
 
-        $sondageRepository = new SondageRepository();
-        $sondageRepository->mettreAJour($sondage);
+        
+        $this->sondageRepository->mettreAJour($sondage);
     }
 
     /**
@@ -169,11 +182,11 @@ class SondageService
             throw new ServiceException("Données manquantes.");
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        if (!$this->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits de suppression sur ce sondage.");
         }
-        $sondageRepository = new SondageRepository();
-        $sondageRepository->supprimer([$idSondage]);
+        
+        $this->sondageRepository->supprimer([$idSondage]);
     }
 
     public function reinitialiserSondage(?int $idSondage, ?string $loginUtilisateurConnecte)
@@ -181,25 +194,25 @@ class SondageService
         if (is_null($idSondage) || is_null($loginUtilisateurConnecte)) {
             throw new ServiceException("Données manquantes.");
         }
-        $invitationService = new InvitationService();
-        $creneauService = new CreneauService();
-        $sondageRepository = new SondageRepository();
+        
+        
+        
         $sondage = $this->recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        if (!$this->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage.");
         }
         $sondage->setMinimumParticipants(1);
-        $sondageRepository->mettreAJour($sondage);
+        $this->sondageRepository->mettreAJour($sondage);
 
-        $invitations = $invitationService->recupererInvitationExistantParSondage($idSondage);
+        $invitations = $this->invitationService->recupererInvitationExistantParSondage($idSondage);
         foreach ($invitations as $invitation) {
             $invitation->setPresenceRequise(false);
-            $invitationService->mettreAJour($invitation->getLoginUtilisateur(), $idSondage, false, $invitation->estAdministrateur());
+            $this->invitationService->mettreAJour($invitation->getLoginUtilisateur(), $idSondage, false, $invitation->estAdministrateur());
         }
 
-        $creneaux = $creneauService->recupererCreneauxExistantParSondage($idSondage);
+        $creneaux = $this->creneauService->recupererCreneauxExistantParSondage($idSondage);
         foreach ($creneaux as $creneau) {
-            $creneauService->supprimerCreneau($idSondage, $creneau->getDateEtHoraire()->format('Y-m-d H:i:s'), $loginUtilisateurConnecte);
+            $this->creneauService->supprimerCreneau($idSondage, $creneau->getDateEtHoraire()->format('Y-m-d H:i:s'), $loginUtilisateurConnecte);
         }
     }
 
@@ -207,8 +220,8 @@ class SondageService
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'avez pas le droit d'effectuer.");
         }
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
+        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
             throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
         }
     }
@@ -221,17 +234,17 @@ class SondageService
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
         }
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
+        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
             throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
         }
         if (ConnexionUtilisateur::estUtilisateur($utilisateur->getLogin())) {
             throw new ServiceException("Vous ne pouvez pas changer vos droits d'administration.");
         }
 
-        $invitationService = new InvitationService();
-        $invitation = $invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
-        $invitationService->mettreAJour($loginUtilisateur, $idSondage, $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
+        
+        $invitation = $this->invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
+        $this->invitationService->mettreAJour($loginUtilisateur, $idSondage, $invitation->presenceRequise(), $_REQUEST["estAdministrateur"]);
     }
 
     public function changerPresenceRequise(?string $loginUtilisateur, ?int $idSondage, ?int $presenceRequise){
@@ -239,20 +252,20 @@ class SondageService
             throw new ServiceException("Données manquantes.");
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+        if (!$this->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'avez pas le droit de modifier les membres de ce sondage.");
         }
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
         }
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
+        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
             throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
         }
 
-        $invitationService = new InvitationService();
-        $invitation = $invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
-        $invitationService->mettreAJour($loginUtilisateur, $idSondage, $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
+        
+        $invitation = $this->invitationService->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
+        $this->invitationService->mettreAJour($loginUtilisateur, $idSondage, $_REQUEST["presenceRequise"], $invitation->estAdministrateur());
     }
 
     public function supprimerMembre($loginUtilisateur, $idSondage) {
@@ -260,20 +273,20 @@ class SondageService
             throw new ServiceException("Données manquantes.");
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+        if (!$this->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous n'êtes pas administrateur de ce sondage.");
         }
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!$sondage->estInvite($utilisateur->getLogin())) {
+        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
             throw new ServiceException("Cet utilisateur n'est pas invité à ce sondage.");
         }
         if ($sondage->estProprietaire($utilisateur->getLogin())) {
             throw new ServiceException("Vous ne pouvez pas supprimer le propriétaire du sondage.");
         }
-        if ($sondage->estAdministrateur($utilisateur->getLogin()) && !$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
+        if ($this->estAdministrateur($sondage, $utilisateur->getLogin()) && !$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
             throw new ServiceException("Vous ne pouvez pas supprimer un administrateur du sondage.");
         }
-        (new InvitationService())->supprimerInvitation($loginUtilisateur, $idSondage);
+        $this->invitationService->supprimerInvitation($loginUtilisateur, $idSondage);
     }
 
     public function afficherFomulaireAjoutMembre(?int $idSondage, ?string $loginUtilisateurConnecte): array
@@ -281,15 +294,15 @@ class SondageService
         if(is_null($idSondage) || is_null($loginUtilisateurConnecte)){
             throw new ServiceException("Données manquantes.");
         }
-        $utilisateurService = new UtilisateurService();
+        
         $sondage = $this->recupererSondageExistantParId($idSondage);
-        if (!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        if (!$this->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas le droit d'ajouter de membre à ce sondage.");
         }
 
-        $utilisateurs = $utilisateurService->recupererUtilisateursOrdonnesPrenomNom();
+        $utilisateurs = $this->utilisateurService->recupererUtilisateursOrdonnesPrenomNom();
         $filtredUtilisateurs = array_filter($utilisateurs, function ($u) use ($sondage) {
-            return !$sondage->estInvite($u->getLogin());
+            return !$this->estInvite($sondage, $u->getLogin());
         });
 
         if (empty($filtredUtilisateurs)) {
@@ -309,13 +322,13 @@ class SondageService
         if(is_null($idSondage) || is_null($login)){
             throw new ServiceException("Données manquantes.");
         }
-        $utilisateurService = new UtilisateurService();
-        $invitationService = new InvitationService();
+        
+        
         $sondage = $this->recupererSondageExistantParId($idSondage);
-        $utilisateur = $utilisateurService->recupererUtilisateurExistantParLogin($login);
-        if ($sondage->estInvite($login)) {
+        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($login);
+        if ($this->estInvite($sondage, $login)) {
             throw new ServiceException("Ce membre est déjà invité dans le sondage");
         }
-        $invitationService->creerInvitation($utilisateur, $sondage, false, false);
+        $this->invitationService->creerInvitation($utilisateur, $sondage, false, false);
     }
 }

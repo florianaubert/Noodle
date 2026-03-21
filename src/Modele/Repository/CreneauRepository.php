@@ -12,7 +12,7 @@ use DateTime;
 use PDO;
 use PDOException;
 
-class CreneauRepository extends AbstractRepository
+class CreneauRepository extends AbstractRepository implements I_CreneauRepository
 {
 
     /**
@@ -20,7 +20,7 @@ class CreneauRepository extends AbstractRepository
      */
     public function recupererParSondage(int $idSondage): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM ProposerCreneau WHERE idSondage = :idSondage"
         );
         $pdoStatement->execute(['idSondage' => $idSondage]);
@@ -39,7 +39,7 @@ class CreneauRepository extends AbstractRepository
     public function compterNombreCreneauxSondage($idSondage): int
     {
         $sql = "SELECT COUNT(DISTINCT dateEtHoraire) FROM ProposerCreneau WHERE idSondage=:idSondage";
-        $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
         $pdoStatement->execute(['idSondage' => $idSondage]);
         $obj = $pdoStatement->fetch();
         return $obj[0] === null ? 0 : $obj[0];

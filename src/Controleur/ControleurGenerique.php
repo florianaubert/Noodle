@@ -2,41 +2,44 @@
 
 namespace App\Noodle\Controleur;
 
-use App\Noodle\Lib\Conteneur;
 use App\Noodle\Lib\MessageFlash;
-use JetBrains\PhpStorm\NoReturn;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Twig\Environment;
 
 abstract class ControleurGenerique {
 
-    protected static function afficherVue(string $cheminVue, array $parametres = []): Response
+    public function __construct(protected ContainerInterface $conteneur)
+    {}
+
+    protected function afficherVue(string $cheminVue, array $parametres = []): Response
     {
         extract($parametres);
         $messagesFlash = MessageFlash::lireTousMessages();
         ob_start();
-        $generateurUrl = \App\Noodle\Lib\Conteneur::recupererService("generateurUrl");
+        $generateurUrl = $this->conteneur->get(UrlGenerator::class);
         require __DIR__ . "/../vue/$cheminVue";
         $corpsReponse = ob_get_clean();
         return new Response($corpsReponse);
     }
 
-    protected static function rediriger(string $nomRoute, array $parametres = []): RedirectResponse
+    protected function rediriger(string $nomRoute, array $parametres = []): RedirectResponse
     {
-        $generateurUrl = Conteneur::recupererService("generateurUrl");
+        $generateurUrl = $this->conteneur->get(UrlGenerator::class);
         $url = $generateurUrl->generate($nomRoute, $parametres);
         return new RedirectResponse($url);
     }
 
-    public static function afficherErreur($messageErreur = "", $statusCode = 400): Response
+    public function afficherErreur($messageErreur = "", $statusCode = 400): Response
     {
-        $response =  self::afficherTwig('erreur.html.twig', ['messageErreur' => $messageErreur]);
+        $response =  $this->afficherTwig('erreur.html.twig', ['messageErreur' => $messageErreur]);
         $response->setStatusCode($statusCode);
         return $response;
     }
 
-    public static function issetAndNotNull(array $requestParams) : bool {
+    public function issetAndNotNull(array $requestParams) : bool {
         foreach ($requestParams as $param) {
             if(!(isset($_REQUEST[$param]) && $_REQUEST[$param] != null)) {
                 return false;
@@ -45,10 +48,10 @@ abstract class ControleurGenerique {
         return true;
     }
 
-    protected static function afficherTwig(string $cheminVue, array $parametres = []): Response
+    protected function afficherTwig(string $cheminVue, array $parametres = []): Response
     {
         /** @var Environment $twig */
-        $twig = Conteneur::recupererService("twig");
+        $twig = $this->conteneur->get(Environment::class);
         $corpsReponse = $twig->render($cheminVue, $parametres);
         return new Response($corpsReponse);
     }
