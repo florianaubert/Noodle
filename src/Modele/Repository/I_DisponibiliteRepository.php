@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\Disponibilite;
 
-interface I_DisponibiliteRepository
+interface I_DisponibiliteRepository extends I_AbstractRepository
 {
     /**
      * @return Disponibilite[]

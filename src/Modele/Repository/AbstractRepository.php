@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\AbstractDataObject;
 
-abstract class AbstractRepository
+abstract class AbstractRepository implements I_AbstractRepository
 {
     public function __construct(protected ConnexionBaseDeDonnees $connexionBaseDeDonnees)
     {

@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\Creneau;
 
-interface I_CreneauRepository
+interface I_CreneauRepository extends I_AbstractRepository
 {
     /**
      * @return Creneau[]

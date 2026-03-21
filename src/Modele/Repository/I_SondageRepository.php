@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\Sondage;
 
-interface I_SondageRepository
+interface I_SondageRepository extends I_AbstractRepository
 {
     public function recupererParCodeSecret(string $codeSecret): ?Sondage;
 
