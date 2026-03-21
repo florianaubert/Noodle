@@ -4,16 +4,21 @@ namespace App\Noodle\Service;
 
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Modele\Repository\CreneauRepository;
+use App\Noodle\Modele\Repository\I_CreneauRepository;
 use DateTime;
 use App\Noodle\Service\Exception\ServiceException;
 
-class CreneauService
+class CreneauService implements I_CreneauService
 {
+    public function __construct(
+        private I_CreneauRepository $creneauRepository,
+        private I_SondageService $sondageService,
+        private I_DisponibiliteService $disponibiliteService
+    ){}
 
     public function recupererCreneauOuNullParCle(String $idSondage, String $dateEtHoraireCreneau): ?Creneau
     {
-        return (new CreneauRepository())->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
+        return $this->creneauRepository->recupererParClePrimaire([$idSondage, $dateEtHoraireCreneau]);
     }
 
     /**
@@ -32,8 +37,8 @@ class CreneauService
         if (is_null($idSondage)) {
             throw new ServiceException("Identifiant de sondage manquant");
         }
-        $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-        if(!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+        if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage!");
         }
         if(is_null($dateTime)) {
@@ -44,28 +49,27 @@ class CreneauService
         if ($dateCreneau < $now) {
             throw new ServiceException("La date de créneau est déjà passée!");
         }
-        $creneauRepository = new CreneauRepository();
         $creneau = new Creneau(
             sondage: $sondage,
             dateEtHoraire: ($dateCreneau),
         );
-        if(!$creneauRepository->ajouter($creneau)) {
+        if(!$this->creneauRepository->ajouter($creneau)) {
             throw new ServiceException("Une erreur inattendue est survenue");
         }
     }
 
     public function supprimerCreneau(?String $idSondage, ?String $dateEtHoraireCreneau, ?String $loginUtilisateurConnecte): void {
         $creneau = $this->recupererCreneauExistantParCle($idSondage, $dateEtHoraireCreneau);
-        $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-        if(!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+        if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous ne pouvez pas supprimer ce créneau!");
         }
-        (new CreneauRepository())->supprimer([$idSondage, $dateEtHoraireCreneau]);
+        $this->creneauRepository->supprimer([$idSondage, $dateEtHoraireCreneau]);
     }
 
     public function recuperCreneauxOuNullParSondage(?int $idSondage) : array|null
     {
-        return (new CreneauRepository())->recupererParSondage($idSondage);
+        return $this->creneauRepository->recupererParSondage($idSondage);
     }
 
     /**
@@ -85,8 +89,8 @@ class CreneauService
      */
     public function verifierDroitsCreationCreneau(?int $idSondage, ?String $loginUtilisateurConnecte): Sondage
     {
-        $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
-        if(!$sondage->estAdministrateur($loginUtilisateurConnecte)) {
+        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+        if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous n'avez pas de droits d'édition sur ce sondage!");
         }
         return $sondage;
@@ -101,9 +105,9 @@ class CreneauService
             throw new ServiceException("Date de créneau manquante!");
         }
         $creneau = $this->recupererCreneauExistantParCle($idSondage, $dateEtHoraireCreneau);
-        $sondage = (new SondageService())->recupererSondageExistantParId($idSondage);
+        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         
-        if(!$sondage->estInvite($loginUtilisateurConnecte)) {
+        if(!$this->sondageService->estInvite($sondage, $loginUtilisateurConnecte)) {
             throw new ServiceException("Vous ne pouvez pas vous inscrire à ce créneau!");
         }
         
@@ -111,6 +115,6 @@ class CreneauService
     }
     
     public function renseignerDisponibilites(?int $idSondage, ?String $dateEtHoraireCreneau, ?String $typeDisponibilite, ?String $loginUtilisateurConnecte): void {
-        (new DisponibiliteService)->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $typeDisponibilite, $loginUtilisateurConnecte);
+        $this->disponibiliteService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $typeDisponibilite, $loginUtilisateurConnecte);
     }
 }

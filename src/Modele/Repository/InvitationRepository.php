@@ -8,14 +8,21 @@ use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use PDO;
 
-class InvitationRepository extends AbstractRepository
+class InvitationRepository extends AbstractRepository implements I_InvitationRepository
 {
+    public function __construct(
+        ConnexionBaseDeDonnees $connexionBaseDeDonnees,
+        private I_UtilisateurRepository $utilisateurRepository)
+    {
+        parent::__construct($connexionBaseDeDonnees);
+    }
+
     /**
      * @return Invitation[]
      */
     public function recupererParSondage(int $idSondage): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM Participer WHERE idSondage = :idSondage"
         );
         $pdoStatement->execute(['idSondage' => $idSondage]);
@@ -25,7 +32,7 @@ class InvitationRepository extends AbstractRepository
         }
         $invitations = [];
         foreach ($data as $row) {
-            $invitations[] = self::construireDepuisLigne($row);
+            $invitations[] = $this->construireDepuisLigne($row);
         }
         return $invitations;
     }
@@ -42,7 +49,7 @@ class InvitationRepository extends AbstractRepository
         
         $placeholders = implode(',', array_fill(0, count($idSondages), '?'));
         
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT 
                  p.idSondage, p.estAdministrateur, p.presenceRequise, p.loginUtilisateur AS p_login,
                  u.nomUtilisateur, u.prenomUtilisateur, u.emailUtilisateur, u.mdpHacheUtilisateur
@@ -77,7 +84,7 @@ class InvitationRepository extends AbstractRepository
      */
     public function recupererParUtilisateur(string $loginUtilisateur): array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM Participer WHERE loginUtilisateur = :loginUtilisateur"
         );
         $pdoStatement->execute(['loginUtilisateur' => $loginUtilisateur]);
@@ -87,14 +94,14 @@ class InvitationRepository extends AbstractRepository
         }
         $invitations = [];
         foreach ($data as $row) {
-            $invitations[] = self::construireDepuisLigne($row);
+            $invitations[] = $this->construireDepuisLigne($row);
         }
         return $invitations;
     }
 
-    private static function construireDepuisLigne(array $row): Invitation
+    private function construireDepuisLigne(array $row): Invitation
     {
-        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$row['loginUtilisateur']]);
+        $utilisateur = $this->utilisateurRepository->recupererParClePrimaire([$row['loginUtilisateur']]);
         return new Invitation(
             utilisateur: $utilisateur ?? new Utilisateur(login: $row['loginUtilisateur']),
             sondage: new Sondage(id: $row['idSondage']),
@@ -141,7 +148,7 @@ class InvitationRepository extends AbstractRepository
 
     protected function construireDepuisTableauSQL(array $objetFormatTableau): AbstractDataObject
     {
-        $utilisateur = (new UtilisateurRepository())->recupererParClePrimaire([$objetFormatTableau['loginUtilisateur']]);
+        $utilisateur = $this->utilisateurRepository->recupererParClePrimaire([$objetFormatTableau['loginUtilisateur']]);
         return new Invitation(
             utilisateur: $utilisateur ?? new Utilisateur(login: $objetFormatTableau['loginUtilisateur']),
             sondage: new Sondage(id: $objetFormatTableau['idSondage']),

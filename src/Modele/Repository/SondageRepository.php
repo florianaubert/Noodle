@@ -12,11 +12,11 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 use DateTime;
 use PDO;
 
-class SondageRepository extends AbstractRepository
+class SondageRepository extends AbstractRepository implements I_SondageRepository
 {
     public function recupererParCodeSecret(string $codeSecret): ?Sondage
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT * FROM Sondage WHERE codeSecretSondage = :codeSecret"
         );
         $pdoStatement->execute(['codeSecret' => $codeSecret]);
@@ -46,7 +46,7 @@ class SondageRepository extends AbstractRepository
      */
     public function recupererSondagesUtilisateur($login) : array
     {
-        $pdoStatement = ConnexionBaseDeDonnees::getPdo()->prepare(
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare(
             "SELECT DISTINCT s.idSondage, s.dateCreationSondage, s.codeSecretSondage, s.loginProprietaire, s.titreSondage, 
 							s.dureeMinutesEvenement, s.minimumParticipants, s.organiserAuPlusTot, s.eviterWeekend
                         FROM Sondage s
@@ -81,7 +81,7 @@ class SondageRepository extends AbstractRepository
     public function compterNombreSondagesProprietaire($loginProprietaire): int
     {
         $sql = "SELECT COUNT(DISTINCT idSondage) FROM Sondage WHERE loginProprietaire=:loginProprietaire";
-        $pdoStatement = ConnexionBaseDeDonnees::getPDO()->prepare($sql);
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
         $pdoStatement->execute(["loginProprietaire" => $loginProprietaire]);
         $obj = $pdoStatement->fetch();
         return $obj[0] === null ? 0 : $obj[0];

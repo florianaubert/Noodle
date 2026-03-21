@@ -6,12 +6,15 @@ use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\HTTP\Session;
-use App\Noodle\Modele\Repository\UtilisateurRepository;
+use App\Noodle\Modele\Repository\I_UtilisateurRepository;
 use App\Noodle\Service\Exception\ServiceException;
 
 
-class UtilisateurService
+class UtilisateurService implements I_UtilisateurService
 {
+    public function __construct(
+        private I_UtilisateurRepository $utilisateurRepository
+    ) {}
     public function creerUtilisateur(?string $login, ?string $prenom, ?string $nom, ?string $mdp, ?string $mdp2, ?string $email){
         if(is_null($login) || is_null($prenom) || is_null($nom) || is_null($mdp) || is_null($mdp2) || is_null($email)) {
             throw new ServiceException("Login, nom, prenom, email ou mot de passe manquant.");
@@ -36,12 +39,11 @@ class UtilisateurService
             throw new ServiceException("Longueur de l'email non conforme");
         }
 
-        $utilisateurRepository = new UtilisateurRepository();
-        $checkUtilisateur = $utilisateurRepository->recupererParClePrimaire([$login]);
+        $checkUtilisateur = $this->utilisateurRepository->recupererParClePrimaire([$login]);
         if($checkUtilisateur != null) {
             throw new ServiceException("Le login est déjà pris.");
         }
-        $checkUtilisateur = $utilisateurRepository->recupererParEmail($login);
+        $checkUtilisateur = $this->utilisateurRepository->recupererParEmail($login);
         if ($checkUtilisateur != null) {
             throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
         }
@@ -54,7 +56,7 @@ class UtilisateurService
             mdpHache: MotDePasse::hacher($mdp)
         );
 
-            if ($utilisateurRepository->ajouter($utilisateur)) {
+            if ($this->utilisateurRepository->ajouter($utilisateur)) {
                 $session = Session::getInstance();
                 $session->enregistrer("sauvegarde_login", $login);  // doit on le mettre là où dans le controleur ?
                 $session->enregistrer("sauvegarde_mdp", $mdp);
@@ -84,8 +86,7 @@ class UtilisateurService
         if (strlen($email) > 255) {
             throw new ServiceException("Longueur de l'email non conforme");
         }
-        $utlisateurRepository = new UtilisateurRepository();
-        $checkEmail = $utlisateurRepository->recupererParEmail($email);
+        $checkEmail = $this->utilisateurRepository->recupererParEmail($email);
         if ($checkEmail !== null && $checkEmail->getLogin() !== $loginUtilisateur) {
             throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
         }
@@ -104,7 +105,7 @@ class UtilisateurService
         $utilisateur->setPrenom($prenom);
         $utilisateur->setEmail($email);
         $utilisateur->setMdpHache(MotDePasse::hacher($mdp));
-        $utlisateurRepository->mettreAJour($utilisateur);
+        $this->utilisateurRepository->mettreAJour($utilisateur);
     }
 
     public function supprimer(string $loginUtilisateur): void
@@ -113,8 +114,7 @@ class UtilisateurService
         if ($loginUtilisateur !== $loginConnecte) {
             throw new ServiceException("Vous ne pouvez supprimer que votre propre compte.");
         }
-        $repository = new UtilisateurRepository();
-        $repository->supprimer([$loginUtilisateur]);
+        $this->utilisateurRepository->supprimer([$loginUtilisateur]);
         $session = Session::getInstance();
         $session->supprimer("sauvegarde_login");
         $session->supprimer("sauvegarde_mdp");
@@ -127,7 +127,7 @@ class UtilisateurService
             throw new ServiceException("Login ou mot de passe manquant.");
         }
 
-        $utilisateur = (new UtilisateurService())->recupererUtilisateurExistantParLogin($login);
+        $utilisateur = self::recupererUtilisateurExistantParLogin($login);
         if (!MotDePasse::verifier($mdp, $utilisateur->getMdpHache())) {
             throw new ServiceException("Identifiants incorrects.");
         }
@@ -145,7 +145,7 @@ class UtilisateurService
 
     public function recupererUtilisateurOuNullParLogin(?string $loginUtilisateur): ?Utilisateur
     {
-        return (new UtilisateurRepository())->recupererParClePrimaire([$loginUtilisateur]);
+        return $this->utilisateurRepository->recupererParClePrimaire([$loginUtilisateur]);
     }
 
     public function recupererUtilisateurExistantParLogin(?string $loginUtilisateur): Utilisateur
@@ -159,6 +159,6 @@ class UtilisateurService
     }
 
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
-        return (new UtilisateurRepository())->recupererUtilisateursOrdonnesPrenomNom();
+        return $this->utilisateurRepository->recupererUtilisateursOrdonnesPrenomNom();
     }
 }
