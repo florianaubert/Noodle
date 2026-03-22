@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\Invitation;
 
-interface I_InvitationRepository
+interface I_InvitationRepository extends I_AbstractRepository
 {
     /**
      * @return Invitation[]

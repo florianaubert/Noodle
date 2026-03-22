@@ -20,10 +20,16 @@ class UtilisateurService implements I_UtilisateurService
             throw new ServiceException("Login, nom, prenom, email ou mot de passe manquant.");
         }
         $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{8,50}$/";
-        if (!preg_match($regexMdp, $_REQUEST["mdp"])) {
+        if (!preg_match($regexMdp, $mdp)) {
             throw new ServiceException("Mot de passe non conforme.");
         }
-        if (!filter_var($_REQUEST["email"], FILTER_VALIDATE_EMAIL)) {
+        if ($mdp !== $mdp2) {
+            throw new ServiceException("Mots de passe distincts.");
+        }
+        if (strlen($email) > 255) {
+            throw new ServiceException("Longueur de l'email non conforme");
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new ServiceException("Email non valide");
         }
         if (strlen($login) < 3 || strlen($login) > 30) {
@@ -35,15 +41,12 @@ class UtilisateurService implements I_UtilisateurService
         if (strlen($nom) < 1 || strlen($nom) > 30) {
             throw new ServiceException("Longueur du nom non conforme");
         }
-        if (strlen($email) > 255) {
-            throw new ServiceException("Longueur de l'email non conforme");
-        }
 
         $checkUtilisateur = $this->utilisateurRepository->recupererParClePrimaire([$login]);
         if($checkUtilisateur != null) {
             throw new ServiceException("Le login est déjà pris.");
         }
-        $checkUtilisateur = $this->utilisateurRepository->recupererParEmail($login);
+        $checkUtilisateur = $this->utilisateurRepository->recupererParEmail($email);
         if ($checkUtilisateur != null) {
             throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
         }
@@ -80,11 +83,11 @@ class UtilisateurService implements I_UtilisateurService
         if (strlen($nom) < 1 || strlen($nom) > 30) {
             throw new ServiceException("Longueur du nom non conforme");
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new ServiceException("Email non valide");
-        }
         if (strlen($email) > 255) {
             throw new ServiceException("Longueur de l'email non conforme");
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new ServiceException("Email non valide");
         }
         $checkEmail = $this->utilisateurRepository->recupererParEmail($email);
         if ($checkEmail !== null && $checkEmail->getLogin() !== $loginUtilisateur) {
@@ -110,10 +113,6 @@ class UtilisateurService implements I_UtilisateurService
 
     public function supprimer(string $loginUtilisateur): void
     {
-        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        if ($loginUtilisateur !== $loginConnecte) {
-            throw new ServiceException("Vous ne pouvez supprimer que votre propre compte.");
-        }
         $this->utilisateurRepository->supprimer([$loginUtilisateur]);
         $session = Session::getInstance();
         $session->supprimer("sauvegarde_login");

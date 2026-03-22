@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\Repository;
 
 use App\Noodle\Modele\DataObject\Utilisateur;
 
-interface I_UtilisateurRepository
+interface I_UtilisateurRepository extends I_AbstractRepository
 {
     public function recupererParEmail(string $email): ?Utilisateur;
 
@@ -12,4 +12,5 @@ interface I_UtilisateurRepository
      * @return Utilisateur[]
      */
     public function recupererUtilisateursOrdonnesPrenomNom(): array;
+
 }
