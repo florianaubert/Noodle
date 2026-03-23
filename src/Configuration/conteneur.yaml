@@ -82,3 +82,8 @@ services:
   App\Noodle\Controleur\ControleurBase:
     class: App\Noodle\Controleur\ControleurBase
     arguments: ['@service_container']
+
+  # ControleursAPI
+  App\Noodle\Controleur\ControleurSondageAPI:
+    class: App\Noodle\Controleur\ControleurSondageAPI
+    arguments: [ '@service_container', '@App\Noodle\Service\SondageService']

@@ -5,8 +5,8 @@
 {% block content %}
     <div class="hero-body pt-0 mt-5 is-align-items-stretch">
         <div class="container">
-            <div class="has-text-centered is-size-2 has-text-white-ter">
-                <p>Mes sondages ({{ sondages|length }})</p>
+            <div class="has-text-centered is-size-2">
+                <p data-textvar="sondagesUtilisateurHTML.nombre">Mes sondages ({{ sondages|length }})</p>
             </div>
             <div class='columns is-centered mt-2'>
                 <div class='column is-6'>
@@ -49,8 +49,9 @@
                                        href="{{ route('afficherFormulaireMiseAJourSondage', {'idSondage': sondage.id}) }}">
                                         <span class="icon"><ion-icon name="pencil"></ion-icon></span>
                                     </a>
-                                    <a class="delete"
-                                       href="{{ route('supprimerSondage', {'idSondage' : sondage.id}) }}"></a>
+                                    <button class="delete delete-sondage" data-id-sondage="{{ sondage.id}}">
+                                       {# href="{{ route('supprimerSondage', {'idSondage' : sondage.id}) }}"> #}
+                                    </button>
                                     {% else %}
                                     <a class="icon-container"
                                        href="{{ route('quitterSondage', {'idSondage' : sondage.id}) }}">

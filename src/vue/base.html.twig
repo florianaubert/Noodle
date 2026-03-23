@@ -7,8 +7,15 @@
     <link rel="stylesheet" href="{{ asset('../ressources/css/bulma.min.css') }}">
     <link rel="stylesheet" href="{{ asset('../ressources/css/styles.css') }}">
     <script type="text/javascript" src="{{ asset('../ressources/js/bulma.js') }}" defer></script>
+    <script type="module" src="{{ asset("../ressources/js/sondage.js") }}" defer></script>
 </head>
 <body>
+<script type="text/javascript">
+    let siteBase = "{{ asset('.') }}";
+    let apiBase = siteBase+"/api/"
+    let pagePersoBase = siteBase+"/utilisateurs/";
+    let imgBase = "{{  asset("../ressources/img") }}";
+</script>
 <section class="hero is-fullheight">
     <div class="hero-head pb-0 mb-0">
         <nav class="navbar is-black has-background-black is-size-4" role="navigation" aria-label="main navigation">
