@@ -53,8 +53,8 @@
                                 </a>
                                 {% endif %}
                                 {% if sondage.estProprietaire(idUtilisateur) %}
-                                <a class="button is-danger"
-                                   href="{{ route('supprimerSondage', {'idSondage': sondage.id}) }}">
+                                <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id}}">
+                                   {# href="{{ route('supprimerSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                                     <span>Supprimer</span>
                                 </a>
@@ -175,17 +175,15 @@
                                                             {{ utilisateurInvite.prenom }}
                                                             {{ utilisateurInvite.nom }}
                                                         </strong></span>
-                                                    {% if idUtilisateur and invitation.estAdministrateur %}
-                                                    <div class="has-text-left is-size-5">
+                                                    <div class="has-text-left is-size-5 label-admin" style="{{ invitation.estAdministrateur ? '' : 'display:none' }}">
                                                         <span class="icon is-left has-text-warning"><ion-icon
                                                                     name="key"></ion-icon></span>
                                                         <span>Administrateur</span>
                                                     </div>
-                                                    {% endif %}
                                                     <div class="has-text-left is-size-5">
                                                         <span class="icon is-left"><ion-icon
                                                                     name="information-circle"></ion-icon></span>
-                                                        <span>
+                                                        <span class="label-presence">
                                                             {{ invitation.presenceRequise ? "Présence requise" : "Présence optionnelle" }}
                                                         </span>
                                                     </div>
@@ -202,17 +200,21 @@
                                             <div class="media-right">
                                                 <div class="buttons">
                                                     {% if idUtilisateur and estAdministrateurConnecte %}
-                                                    <a class="icon-container"
-                                                       href="{{ route('changerPresenceObligatoire', {'idSondage': sondage.id, 'login': utilisateurInvite.login, 'presenceRequise': invitation.presenceRequise ? 0 : 1}) }}">
+                                                    <button class="icon-container toggle-presence" 
+                                                            data-id-sondage="{{ sondage.id }}" 
+                                                            data-login="{{ utilisateurInvite.login }}" 
+                                                            data-presence-requise="{{ invitation.presenceRequise ? 1 : 0 }}">
                                                         <span class="icon is-right {{ invitation.presenceRequise ? 'has-text-danger' : 'has-text-primary' }}"><ion-icon
                                                                 name="{{ invitation.presenceRequise ? 'lock-closed' : 'lock-open' }}"></ion-icon></span>
-                                                    </a>
+                                                    </button>
                                                     {% if sondage.estProprietaire(idUtilisateur) and idUtilisateur != utilisateurInvite.login %}
-                                                    <a class="icon-container"
-                                                       href="{{ route('changerDroitsAdministration', {'idSondage': sondage.id, 'login': utilisateurInvite.login, 'estAdministrateur': invitation.estAdministrateur ? 0 : 1}) }}">
+                                                    <button class="icon-container toggle-admin"
+                                                            data-id-sondage="{{ sondage.id }}"
+                                                            data-login="{{ utilisateurInvite.login }}"
+                                                            data-est-administrateur="{{ invitation.estAdministrateur ? 1 : 0 }}">
                                                         <span class="icon is-right {{ invitation.estAdministrateur ? 'has-text-danger' : 'has-text-warning' }} "><ion-icon
                                                                 name="key"></ion-icon></span>
-                                                    </a>
+                                                    </button>
                                                     {% endif %}
                                                     {% if idUtilisateur != utilisateurInvite.login and (not invitation.estAdministrateur or sondage.estProprietaire(idUtilisateur)) %}
                                                     <a class="delete"

@@ -7,6 +7,7 @@ use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\Repository\I_SondageRepository;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
+use Symfony\Component\HttpFoundation\Response;
 
 class SondageService implements I_SondageService
 {
@@ -179,11 +180,11 @@ class SondageService implements I_SondageService
     public function supprimerSondage(?int $idSondage, ?string $loginUtilisateurConnecte)
     {
         if (is_null($idSondage) || is_null($loginUtilisateurConnecte)) {
-            throw new ServiceException("Données manquantes.");
+            throw new ServiceException("Données manquantes.", Response::HTTP_NOT_FOUND);
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
-        if (!$this->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
-            throw new ServiceException("Vous n'avez pas de droits de suppression sur ce sondage.");
+        if (!$sondage->estProprietaire($loginUtilisateurConnecte)) {
+            throw new ServiceException("Seul l'auteur de la publication peut la supprimer.", Response::HTTP_FORBIDDEN);
         }
         
         $this->sondageRepository->supprimer([$idSondage]);
@@ -216,30 +217,20 @@ class SondageService implements I_SondageService
         }
     }
 
-    private function verifChangementParametresMembres(Sondage $sondage, string $loginUtilisateur){
-        if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ServiceException("Vous n'avez pas le droit d'effectuer.");
-        }
-        $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
-            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
-        }
-    }
-
     public function changerDroitsAdministration(?string $loginUtilisateur, ?int $idSondage, ?int $estAdministrateur){
         if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($estAdministrateur)) {
-            throw new ServiceException("Données manquantes.");
+            throw new ServiceException("Données manquantes.", Response::HTTP_NOT_FOUND);
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
+            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.", Response::HTTP_FORBIDDEN);
         }
         $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
         if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
-            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
+            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.", Response::HTTP_NOT_FOUND);
         }
         if (ConnexionUtilisateur::estUtilisateur($utilisateur->getLogin())) {
-            throw new ServiceException("Vous ne pouvez pas changer vos droits d'administration.");
+            throw new ServiceException("Vous ne pouvez pas changer vos droits d'administration.", Response::HTTP_FORBIDDEN);
         }
 
         
@@ -249,18 +240,18 @@ class SondageService implements I_SondageService
 
     public function changerPresenceRequise(?string $loginUtilisateur, ?int $idSondage, ?int $presenceRequise){
         if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($presenceRequise)) {
-            throw new ServiceException("Données manquantes.");
+            throw new ServiceException("Données manquantes.", Response::HTTP_NOT_FOUND);
         }
         $sondage = self::recupererSondageExistantParId($idSondage);
         if (!$this->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ServiceException("Vous n'avez pas le droit de modifier les membres de ce sondage.");
+            throw new ServiceException("Vous n'avez pas le droit de modifier les membres de ce sondage.", Response::HTTP_FORBIDDEN);
         }
         if (!$sondage->estProprietaire(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.");
+            throw new ServiceException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage.", Response::HTTP_FORBIDDEN);
         }
         $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($loginUtilisateur);
         if (!$this->estInvite($sondage, $utilisateur->getLogin())) {
-            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.");
+            throw new ServiceException("Cet utilisateur n'est pas invité dans ce sondage.", Response::HTTP_NOT_FOUND);
         }
 
         
