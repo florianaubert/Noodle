@@ -91,3 +91,7 @@ services:
   App\Noodle\Controleur\ControleurCreneauAPI:
     class: App\Noodle\Controleur\ControleurCreneauAPI
     arguments: [ '@service_container', '@App\Noodle\Service\CreneauService' ]
+
+  App\Noodle\Controleur\ControleurUtilisateurAPI:
+    class: App\Noodle\Controleur\ControleurUtilisateurAPI
+    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService']
