@@ -33,7 +33,7 @@ class CreneauService implements I_CreneauService
         return $creneau;
     }
 
-    public function creerCreneau(?int $idSondage, ?String $dateTime, ?String $loginUtilisateurConnecte): void {
+    public function creerCreneau(?int $idSondage, ?String $dateTime, ?String $loginUtilisateurConnecte): Creneau {
         if (is_null($idSondage)) {
             throw new ServiceException("Identifiant de sondage manquant");
         }
@@ -56,6 +56,7 @@ class CreneauService implements I_CreneauService
         if(!$this->creneauRepository->ajouter($creneau)) {
             throw new ServiceException("Une erreur inattendue est survenue");
         }
+        return $creneau;
     }
 
     public function supprimerCreneau(?String $idSondage, ?String $dateEtHoraireCreneau, ?String $loginUtilisateurConnecte): void {

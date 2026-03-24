@@ -15,7 +15,7 @@ interface I_CreneauService
      */
     public function recupererCreneauExistantParCle(string $idSondage, string $dateEtHoraireCreneau): Creneau;
 
-    public function creerCreneau(?int $idSondage, ?string $dateTime, ?string $loginUtilisateurConnecte): void;
+    public function creerCreneau(?int $idSondage, ?string $dateTime, ?string $loginUtilisateurConnecte): Creneau;
 
     public function supprimerCreneau(?string $idSondage, ?string $dateEtHoraireCreneau, ?string $loginUtilisateurConnecte): void;
 
