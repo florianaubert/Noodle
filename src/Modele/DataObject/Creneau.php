@@ -3,8 +3,9 @@
 namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
+use JsonSerializable;
 
-class Creneau extends AbstractDataObject
+class Creneau extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
         private DateTime $dateEtHoraire,
@@ -33,7 +34,13 @@ class Creneau extends AbstractDataObject
         $this->sondage = $sondage;
     }
 
-    
+    public function jsonSerialize(): array
+    {
+        return [
+            "idSondage" => $this->getSondage()->getId(),
+            "dateEtHoraire" => $this->getDateEtHoraire()->format('Y-m-d H:i:s'),
+        ];
+    }
     
     
     }
