@@ -4,7 +4,7 @@ namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
 
-class Sondage extends AbstractDataObject
+class Sondage extends AbstractDataObject implements \JsonSerializable
 {
     public function __construct(
         private ?int          $id,
@@ -116,5 +116,15 @@ class Sondage extends AbstractDataObject
         return $this->proprietaire && $this->proprietaire->getLogin() === $login;
     }
 
-    
+    public function jsonSerialize(): array
+    {
+        return [
+            'id' => $this->id,
+            'titre' => $this->titre,
+            'dureeMinutesEvenement' => $this->dureeMinutesEvenement,
+            'minimumParticipants' => $this->minimumParticipants,
+            'organiserAuPlusTot' => $this->organiserAuPlusTot,
+            'eviterWeekend' => $this->eviterWeekend,
+        ];
     }
+}

@@ -1,6 +1,19 @@
-// action supprimer Sondage
+// sondage.js
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
 
+let compteurs = reactive({
+    nombre: 0,
+    nombreSondages() {
+        this.nombre;
+        return "Mes sondages (" + document.querySelectorAll('.liste-sondages .box.media').length + ")";
+    },
+    nombreMembres() {
+        this.nombre;
+        return "Membres (" + document.querySelectorAll('.liste-membres .box.media').length + ")";
+    }
+}, "compteursHTML");
+
+// action supprimer Sondage
 let buttons = document.querySelectorAll(".delete-sondage");
 for (let element of buttons) {
     element.addEventListener("click", function (e) {
@@ -9,9 +22,6 @@ for (let element of buttons) {
     });
 }
 
-/**
- * @param {HTMLElement} button La balise <button> cliquée
- */
 function supprimerSondage(button) {
     let idSondage = button.dataset.idSondage;
     let URL = apiBase + "sondages/" + idSondage;
@@ -22,19 +32,43 @@ function supprimerSondage(button) {
                 let boxContainer = button.closest(".box.media");
                 if (boxContainer) {
                     boxContainer.remove();
-                    sondagesUtilisateur.nombre = "Mes sondages (" + document.querySelectorAll('.box.media').length + ")";
+                    compteurs.nombre++;
                 } else {
                     window.location.href = siteBase;
                 }
             } else {
-                console.error("Failed to delete sondage");
+                console.error("Erreur lors de la suppression");
             }
         });
 }
 
-let sondagesUtilisateur = reactive({
-    nombre: "Mes sondages (" + document.querySelectorAll('.box.media').length + ")"
-}, "sondagesUtilisateurHTML");
+// action supprimer Membre
+let deleteMembreButtons = document.querySelectorAll(".delete-membre");
+for (let element of deleteMembreButtons) {
+    element.addEventListener("click", function (e) {
+        e.preventDefault();
+        supprimerMembre(e.currentTarget);
+    });
+}
+
+function supprimerMembre(button) {
+    let idSondage = button.dataset.idSondage;
+    let login = button.dataset.login;
+    let URL = apiBase + "sondages/" + idSondage + "/membres/" + login;
+
+    fetch(URL, { method: "DELETE" })
+        .then(response => {
+            if (response.status === 204) {
+                let boxContainer = button.closest(".box.media");
+                if (boxContainer) {
+                    boxContainer.remove();
+                    compteurs.nombre++;
+                }
+            } else {
+                console.error("Erreur lors de la suppression");
+            }
+        });
+}
 
 // action changer PresenceRequise
 let toggleButtons = document.querySelectorAll(".toggle-presence");
@@ -72,7 +106,7 @@ function changerPresenceRequise(button) {
                     labelPresence.textContent = "Présence optionnelle";
                 }
             } else {
-                console.error("Failed to change presence");
+                console.error("Erreur lors du changement");
             }
         });
 }
@@ -110,9 +144,88 @@ function changerDroitsAdmin(button) {
                     labelAdmin.style.display = "none";
                 }
             } else {
-                console.error("Failed to change admin rights");
+                console.error("Erreur lors du changement");
             }
         });
+}
+
+// action modifier Sondage
+let editButton = document.querySelector(".edit-sondage");
+
+if (editButton) {
+    editButton.addEventListener("click", function (e) {
+        modifierSondage(e, e.currentTarget);
+    });
+}
+
+function modifierSondage(e, button) {
+    e.preventDefault();
+    const titreElement = document.getElementById('edit-titre');
+    let titre = escapeHtml(titreElement.value);
+
+    const dureeElement = document.getElementById('edit-duree');
+    let dureeMinutesEvenement = escapeHtml(dureeElement.value);
+
+    const minimumElement = document.getElementById('edit-minimum');
+    let minimumParticipants = escapeHtml(minimumElement.value);
+    
+    const organiserElement = document.getElementById('edit-organiserAuPlusTot');
+    let organiserAuPlusTot = organiserElement.checked ? 1 : 0;
+    
+    const eviterElement = document.getElementById('edit-eviterWeekEnd');
+    let eviterWeekEnd = eviterElement.checked ? 1 : 0;
+
+    let idSondage = button.dataset.idSondage;
+
+    let URL = apiBase + "sondages/" + idSondage;
+    fetch(URL, {
+        method: "PATCH",
+        body: JSON.stringify({
+            titre: titre,
+            dureeMinutesEvenement: dureeMinutesEvenement,
+            minimumParticipants: minimumParticipants,
+            organiserAuPlusTot: organiserAuPlusTot,
+            eviterWeekEnd: eviterWeekEnd
+        }),
+        headers: {
+            'Accept': 'application/json',
+            'Content-type': 'application/json; charset=UTF-8',
+        },
+    })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw new Error(data.error || "Erreur lors de la mise à jour");
+                });
+            }
+            return response.json();
+        })
+        .then(sondage => {
+            let flashContainer = document.getElementById("flashes-container");
+            let notification = document.createElement("div");
+            notification.className = "notification is-success is-light flash";
+            notification.textContent = "Le sondage a bien été mis à jour !";
+            flashContainer.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        })
+        .catch(error => {
+            let flashContainer = document.getElementById("flashes-container");
+            let notification = document.createElement("div");
+            notification.className = "notification is-danger is-light flash";
+            notification.textContent = error.message;
+            flashContainer.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        });
+}
+
+function escapeHtml(text) {
+    // https://stackoverflow.com/questions/1787322/what-is-the-htmlspecialchars-equivalent-in-javascript
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
 
 startReactiveDom();

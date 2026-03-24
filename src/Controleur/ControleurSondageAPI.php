@@ -7,6 +7,7 @@ use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\I_SondageService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -14,7 +15,7 @@ class ControleurSondageAPI extends ControleurGenerique
 {
     public function __construct (
         ContainerInterface $container,
-        private readonly I_SondageService $sondageService
+        private I_SondageService $sondageService
     )
     {
         parent::__construct($container);
@@ -63,5 +64,52 @@ class ControleurSondageAPI extends ControleurGenerique
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
         }
         return new JsonResponse('', Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route(path: '/api/sondages/{idSondage}/membres/{login}', name: 'supprimerMembreAPI', methods: ["DELETE"])]
+    public function supprimerMembreAPI($idSondage, $login): Response
+    {
+        try {
+            if(!ConnexionUtilisateur::estConnecte()) {
+                return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
+            }
+            $this->sondageService->supprimerMembre($login, $idSondage);
+            return new JsonResponse('', Response::HTTP_NO_CONTENT);
+        } catch (ServiceException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getCode());
+        }
+    }
+
+    #[Route(path: '/api/sondages/{idSondage}', name: 'mettreAJourSondageAPI', methods: ["PATCH"])]
+    public function mettreAJour($idSondage, Request $request): Response
+    {
+        if (!ConnexionUtilisateur::estConnecte()) {
+            return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
+        }
+        try {
+            $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $content = $request->getContent();
+            $objet = json_decode($content);
+            $titre = $objet->titre ?? null;
+            $dureeMinutesEvenement = isset($objet->dureeMinutesEvenement) ? (int)$objet->dureeMinutesEvenement : null;
+            $minimumParticipants = isset($objet->minimumParticipants) ? (int)$objet->minimumParticipants : null;
+            $organiserAuPlusTot = isset($objet->organiserAuPlusTot) ? (int)$objet->organiserAuPlusTot : 0;
+            $eviterWeekEnd = isset($objet->eviterWeekEnd) ? (int)$objet->eviterWeekEnd : 0;
+
+            $this->sondageService->mettreAJour(
+                $idSondage,
+                $titre,
+                $dureeMinutesEvenement,
+                $minimumParticipants,
+                $organiserAuPlusTot,
+                $eviterWeekEnd,
+                $loginConnecte
+            );
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return new JsonResponse($sondage, Response::HTTP_OK);
+        } catch (ServiceException $exception) {
+            $code = $exception->getCode() ?: Response::HTTP_BAD_REQUEST;
+            return new JsonResponse(['error' => $exception->getMessage()], $code);
+        }
     }
 }
