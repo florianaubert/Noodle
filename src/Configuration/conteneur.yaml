@@ -87,3 +87,7 @@ services:
   App\Noodle\Controleur\ControleurSondageAPI:
     class: App\Noodle\Controleur\ControleurSondageAPI
     arguments: [ '@service_container', '@App\Noodle\Service\SondageService']
+
+  App\Noodle\Controleur\ControleurCreneauAPI:
+    class: App\Noodle\Controleur\ControleurCreneauAPI
+    arguments: [ '@service_container', '@App\Noodle\Service\CreneauService' ]
