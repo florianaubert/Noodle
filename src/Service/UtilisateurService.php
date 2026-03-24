@@ -8,6 +8,7 @@ use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\HTTP\Session;
 use App\Noodle\Modele\Repository\I_UtilisateurRepository;
 use App\Noodle\Service\Exception\ServiceException;
+use Symfony\Component\HttpFoundation\Response;
 
 
 class UtilisateurService implements I_UtilisateurService
@@ -152,7 +153,7 @@ class UtilisateurService implements I_UtilisateurService
         $utilisateur = $this->recupererUtilisateurOuNullParLogin($loginUtilisateur);
         //Lève une exception si l'utilisateur n'existe pas...
         if ($utilisateur == null) {
-            throw new ServiceException("Utilisateur introuvable");
+            throw new ServiceException("Utilisateur introuvable", Response::HTTP_NOT_FOUND);
         }
         return $utilisateur;
     }
