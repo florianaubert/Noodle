@@ -81,17 +81,7 @@ class DisponibiliteService implements I_DisponibiliteService
         if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($dateEtHoraire)) {
             throw new BadRequestException("Données manquantes !");
         }
-        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        if ($loginConnecte !== $loginUtilisateur) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
-        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
-        if (!$this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ForbiddenException("Vous n'êtes pas invité à ce sondage !");
-        }
-
         $this->disponibiliteRepository->supprimer([$loginUtilisateur, $idSondage, $dateEtHoraire->format('Y-m-d H:i:s')]);
-
     }
 
     public function recuperDisponibilitesOuVideParSondage(?int $idSondage) : array
