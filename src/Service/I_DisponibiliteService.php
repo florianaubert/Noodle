@@ -18,13 +18,6 @@ interface I_DisponibiliteService
     public function recuperDisponibilitesOuNullParCle(?string $loginUtilisateurConnecte, ?int $idSondage, ?DateTime $dateEtHoraireCreneau): ?Disponibilite;
 
     /**
-     * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recuperDisponibilitesExistantParSondage(?int $idSondage): array;
-
-    /**
      * @param string|null $loginUtilisateurConnecte
      * @param int|null $idSondage
      * @param DateTime|null $dateEtHoraireCreneau

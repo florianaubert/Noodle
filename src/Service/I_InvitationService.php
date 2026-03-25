@@ -14,12 +14,6 @@ use App\Noodle\Service\Exception\ServiceException;
 interface
 I_InvitationService
 {
-    /**
-     * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererInvitationsExistantParSondage(?int $idSondage): array;
 
     public function recupererInvitationsOuVideParListeSondages(array $idSondages): array;
 
@@ -71,10 +65,4 @@ I_InvitationService
      */
     public function mettreAJour(?string $loginUtilisateur, ?int $idSondage, ?bool $prensenceRequise, ?bool $estAdministrateur): void;
 
-    /**
-     * @param array $idSondages
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererInvitationsExistantsParListeSondages(array $idSondages): array;
 }

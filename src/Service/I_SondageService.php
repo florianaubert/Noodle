@@ -13,12 +13,6 @@ use DateTime;
 
 interface I_SondageService
 {
-    /**
-     * @param string|null $loginProprietaire
-     * @return Sondage[]
-     * @throws NotFoundException
-     */
-    public function recuperSondagesExistantParLoginParticipant(?string $loginProprietaire): array;
 
     /**
      * @param string|null $codeSecret
