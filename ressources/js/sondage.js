@@ -1,5 +1,10 @@
-// sondage.js
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
+
+let sondageReactive = reactive({
+    titre: "",
+    dureeMinutesEvenement: 0,
+    minimumParticipants: 0
+}, "sondageHTML");
 
 let compteurs = reactive({
     nombre: 0,
@@ -226,6 +231,235 @@ function escapeHtml(text) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+// action ajout membre
+function templateMembre(utilisateur, idSondage) {
+    return `<div class="box media">
+        <div class="media-content">
+            <div class="is-size-4 is-wrapped">
+                <span><strong>
+                        ${escapeHtml(utilisateur.prenom)}
+                        ${escapeHtml(utilisateur.nom)}
+                    </strong></span>
+                <div class="has-text-left is-size-5 label-admin" style="display:none">
+                    <span class="icon is-left has-text-warning"><ion-icon name="key"></ion-icon></span>
+                    <span>Administrateur</span>
+                </div>
+                <div class="has-text-left is-size-5">
+                    <span class="icon is-left"><ion-icon name="information-circle"></ion-icon></span>
+                    <span class="label-presence">Présence optionnelle</span>
+                </div>
+                <div class="has-text-left is-size-5">
+                    <span class="icon is-left"><ion-icon name="calendar-number"></ion-icon></span>
+                    <span>Aucune disponibilité</span>
+                </div>
+            </div>
+        </div>
+        <div class="media-right">
+            <div class="buttons">
+                <button class="icon-container toggle-presence" 
+                        data-id-sondage="${escapeHtml(idSondage.toString())}" 
+                        data-login="${escapeHtml(utilisateur.login)}" 
+                        data-presence-requise="0">
+                    <span class="icon is-right has-text-primary"><ion-icon name="lock-open"></ion-icon></span>
+                </button>
+                <button class="icon-container toggle-admin"
+                        data-id-sondage="${escapeHtml(idSondage.toString())}"
+                        data-login="${escapeHtml(utilisateur.login)}"
+                        data-est-administrateur="0">
+                    <span class="icon is-right has-text-warning"><ion-icon name="key"></ion-icon></span>
+                </button>
+                <button class="delete delete-membre"
+                        data-id-sondage="${escapeHtml(idSondage.toString())}"
+                        data-login="${escapeHtml(utilisateur.login)}"></button>
+            </div>
+        </div>
+    </div>`;
+}
+
+async function ajouterMembre(event) {
+    event.preventDefault();
+    const form = document.getElementById("form-ajouter-membre");
+    const loginElement = document.getElementById("loginMembre");
+    let login = loginElement.value;
+    
+    let idSondage = form.dataset.idSondage;
+    let URL = apiBase + "sondages/" + idSondage + "/membres";
+
+    let response = await fetch(URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body: JSON.stringify({ login: login })
+    });
+
+    if (response.status !== 201) {
+        let errorData = await response.json();
+        let flashContainer = document.getElementById("flashes-container");
+        if (flashContainer) {
+            let notification = document.createElement("div");
+            notification.className = "notification is-danger is-light flash";
+            notification.textContent = errorData.error || "Erreur lors de l'ajout.";
+            flashContainer.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+        return;
+    }
+
+    loginElement.value = "";
+    let utilisateur = await response.json();
+    let listeMembres = document.querySelector(".liste-membres");
+    
+    listeMembres.insertAdjacentHTML('afterbegin', templateMembre(utilisateur, idSondage));
+    
+    // Ajout des écouteurs d'événements
+    let newBox = listeMembres.firstElementChild;
+    newBox.querySelector(".toggle-presence").addEventListener("click", function(e) {
+        e.preventDefault();
+        changerPresenceRequise(e.currentTarget);
+    });
+    let btnAdmin = newBox.querySelector(".toggle-admin");
+    if(btnAdmin) {
+        btnAdmin.addEventListener("click", function(e) {
+            e.preventDefault();
+            changerDroitsAdmin(e.currentTarget);
+        });
+    }
+    let btnDelete = newBox.querySelector(".delete-membre");
+    if(btnDelete) {
+        btnDelete.addEventListener("click", function(e) {
+            e.preventDefault();
+            supprimerMembre(e.currentTarget);
+        });
+    }
+
+    // Mise à jour réactive du compteur
+    compteurs.nombre++;
+    
+    let flashContainer = document.getElementById("flashes-container");
+    if (flashContainer) {
+        let notification = document.createElement("div");
+        notification.className = "notification is-success is-light flash";
+        notification.textContent = "Membre ajouté !";
+        flashContainer.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+}
+
+let formAjouterMembre = document.getElementById("form-ajouter-membre");
+if (formAjouterMembre) {
+    formAjouterMembre.addEventListener("submit", ajouterMembre);
+}
+
+// Autocomplétion ajout membre
+let inputMembre = document.getElementById("loginMembre");
+if (inputMembre) {
+    let timeoutId = null;
+    let currentAborter = null;
+    let divAutocompletion = document.getElementById("autocompletion");
+    let loadingIcon = document.getElementById("loading");
+
+    inputMembre.addEventListener("input", function() {
+        if (inputMembre.value.length < 2) {
+            divAutocompletion.style.display = "none";
+            divAutocompletion.innerHTML = "";
+            return;
+        }
+
+        if (timeoutId !== null) clearTimeout(timeoutId);
+
+        timeoutId = setTimeout(async () => {
+            if (currentAborter) currentAborter.abort();
+            currentAborter = new AbortController();
+
+            let idSondage = document.getElementById("form-ajouter-membre").dataset.idSondage;
+            let query = inputMembre.value;
+            let URL = apiBase + "sondages/" + idSondage + "/utilisateurs-non-inscrits?q=" + encodeURIComponent(query);
+            
+            if (loadingIcon) loadingIcon.style.visibility = "visible";
+
+            try {
+                let response = await fetch(URL, { signal: currentAborter.signal });
+                if (!response.ok) throw new Error("Erreur réseau");
+                let utilisateurs = await response.json();
+                
+                divAutocompletion.innerHTML = "";
+                if (utilisateurs.length > 0) {
+                    divAutocompletion.style.display = "block";
+                    for (let u of utilisateurs) {
+                        let div = document.createElement("div");
+                        div.style.cursor = "pointer";
+                        div.style.padding = "0.5rem";
+                        div.style.borderBottom = "1px solid #eee";
+                        div.textContent = `${u.prenom} ${u.nom} (${u.login})`;
+                        div.dataset.login = u.login;
+                        div.addEventListener("click", function () {
+                            inputMembre.value = this.dataset.login;
+                            divAutocompletion.style.display = "none";
+                            divAutocompletion.innerHTML = "";
+                        });
+                        
+                        div.addEventListener("mouseenter", () => div.style.backgroundColor = "#f5f5f5");
+                        div.addEventListener("mouseleave", () => div.style.backgroundColor = "transparent");
+                        
+                        divAutocompletion.appendChild(div);
+                    }
+                } else {
+                    divAutocompletion.style.display = "block";
+                    divAutocompletion.innerHTML = `<div class="has-text-grey" style="padding: 0.5rem;">Aucun utilisateur trouvé</div>`;
+                }
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    console.error("Erreur d'autocomplétion:", e);
+                }
+            } finally {
+                if (loadingIcon) loadingIcon.style.visibility = "hidden";
+            }
+        }, 200);
+    });
+
+    document.addEventListener("click", function(e) {
+        if (e.target !== inputMembre && e.target !== divAutocompletion && !divAutocompletion.contains(e.target)) {
+            divAutocompletion.style.display = "none";
+        }
+    });
+
+    // Ajout gestion des touches haut bas et enter
+    let currentFocus = -1;
+    inputMembre.addEventListener("keydown", function(e) {
+        let items = divAutocompletion.querySelectorAll("div[data-login]");
+        if (e.key === "ArrowDown") {
+            currentFocus++;
+            addActive(items);
+        } else if (e.key === "ArrowUp") {
+            currentFocus--;
+            addActive(items);
+        } else if (e.key === "Enter") {
+            if (currentFocus > -1) {
+                if (items[currentFocus]) {
+                    e.preventDefault();
+                    items[currentFocus].click();
+                }
+            }
+        }
+    });
+
+    function addActive(items) {
+        if (!items) return false;
+        removeActive(items);
+        if (currentFocus >= items.length) currentFocus = 0;
+        if (currentFocus < 0) currentFocus = (items.length - 1);
+        items[currentFocus].style.backgroundColor = "#e0e0e0";
+    }
+
+    function removeActive(items) {
+        for (let i = 0; i < items.length; i++) {
+            items[i].style.backgroundColor = "transparent";
+        }
+    }
 }
 
 startReactiveDom();

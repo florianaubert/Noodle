@@ -54,6 +54,42 @@ class UtilisateurRepository extends AbstractRepository implements I_UtilisateurR
         return $utilisateurs;
     }
 
+    /**
+     * @return Utilisateur[]
+     */
+    public function recupererUtilisateursNonInscritsPourSondage(int $idSondage, string $recherche): array
+    {
+        $sql = "SELECT DISTINCT loginUtilisateur, nomUtilisateur, prenomUtilisateur 
+                FROM utilisateur 
+                WHERE loginUtilisateur NOT IN (
+                    SELECT loginUtilisateur FROM Participer WHERE idSondage = :idSondage
+                ) 
+                AND (loginUtilisateur LIKE :recherche OR nomUtilisateur LIKE :recherche OR prenomUtilisateur LIKE :recherche)
+                ORDER BY prenomUtilisateur, nomUtilisateur 
+                LIMIT 10";
+
+        $pdoStatement = $this->connexionBaseDeDonnees->getPdo()->prepare($sql);
+        $pdoStatement->execute([
+            'idSondage' => $idSondage,
+            'recherche' => '%' . $recherche . '%'
+        ]);
+
+        $data = $pdoStatement->fetchAll(PDO::FETCH_ASSOC);
+        if (!$data) {
+            return [];
+        }
+
+        $utilisateurs = [];
+        foreach ($data as $utilisateur) {
+            $utilisateurs[] = new Utilisateur(
+                login: $utilisateur["loginUtilisateur"],
+                nom: $utilisateur["nomUtilisateur"],
+                prenom: $utilisateur["prenomUtilisateur"]
+            );
+        }
+        return $utilisateurs;
+    }
+
 
     protected function getNomTable(): string
     {
