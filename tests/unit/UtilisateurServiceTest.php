@@ -280,4 +280,14 @@ class UtilisateurServiceTest extends TestCase
         $result = $this->service->recupererUtilisateursOrdonnesPrenomNom();
         $this->assertEquals($utilisateurs, $result);
     }
+
+    public function testRecupererUtilisateursNonInscritsPourSondage(): void {
+        $utilisateurs = [
+            new Utilisateur("aubertf", "Aubert", "Florian"),
+            new Utilisateur("guibalf", "Guibal", "Florian"),
+        ];
+        $this->utilisateurRepositoryMock->method("recupererUtilisateursNonInscritsPourSondage")->willReturn($utilisateurs);
+        $result = $this->service->recupererUtilisateursNonInscritsPourSondage(1, "florian");
+        $this->assertEquals($utilisateurs, $result);
+    }
 }

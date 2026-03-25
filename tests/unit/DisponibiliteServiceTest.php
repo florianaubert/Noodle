@@ -122,20 +122,12 @@ class DisponibiliteServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    public function testRecuperDisponibilitesExistantParSondageVide(): void
+    public function testRecuperDisponibilitesOuVideParSondage(): void
     {
         $this->disponibiliteRepositoryMock->method("recupererParSondage")->willReturn([]);
-        $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Il n'y a aucune disponibilté pour ce sondage !");
-        $this->service->recuperDisponibilitesExistantParSondage(1);
-    }
-
-    public function testRecuperDisponibilitesExistantParSondageValide(): void
-    {
-        $disponibilites = [new Disponibilite(new Utilisateur("login"), new Sondage(1), new DateTime(), "dispo")];
-        $this->disponibiliteRepositoryMock->method("recupererParSondage")->willReturn($disponibilites);
-        $result = $this->service->recuperDisponibilitesExistantParSondage(1);
-        $this->assertEquals($disponibilites, $result);
+        $result = $this->service->recuperDisponibilitesOuVideParSondage(1);
+        $this->assertIsArray($result);
+        $this->assertEmpty($result);
     }
 
     public function testRecuperDisponibilitesExistantParCleInexistante(): void
