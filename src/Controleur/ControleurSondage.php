@@ -37,8 +37,8 @@ class ControleurSondage extends ControleurGenerique
         try {
             $sondage = $this->sondageService->recupererSondageExistantParCodeSecret($codeSondage);
             $idSondage = $sondage->getId();
-            $creneaux = $this->creneauService->recupererCreneauxExistantParSondage($idSondage);
-            $toutesDispos = $this->disponibiliteService->recuperDisponibilitesExistantParSondage($idSondage);
+            $creneaux = $this->creneauService->recuperCreneauxOuVideParSondage($idSondage);
+            $toutesDispos = $this->disponibiliteService->recuperDisponibilitesOuVideParSondage($idSondage);
             $utilisateursRecuperes = [];
             $disponibilitesParCreneau = [];
             foreach ($toutesDispos as $dispo) {
@@ -67,7 +67,7 @@ class ControleurSondage extends ControleurGenerique
                 }
             }
 
-            $invitations = $this->invitationService->recupererInvitationExistantParSondage($idSondage);
+            $invitations = $this->invitationService->recuperInvitationsOuVideParSondage($idSondage);
             $nombreDispos = [];
             foreach ($invitations as $invitation) {
                 $loginInvite = $invitation->getLoginUtilisateur();
@@ -121,12 +121,12 @@ class ControleurSondage extends ControleurGenerique
         try {
             
             
-            $sondages = $this->sondageService->recupererSondagesOuNullParLoginParticipant($loginUtilisateur);
+            $sondages = $this->sondageService->recupererSondagesOuVideParLoginParticipant($loginUtilisateur);
             $invitationsParSondage = [];
 
             if (!empty($sondages)) {
                 $listesIdSondages = array_map(fn(Sondage $sondage) => $sondage->getId(),$sondages);
-                $toutesInvitations = $this->invitationService->recupererInvitationsOuNullParListeSondages($listesIdSondages);
+                $toutesInvitations = $this->invitationService->recupererInvitationsOuVideParListeSondages($listesIdSondages);
                 foreach ($listesIdSondages as $idSondage) {
                     $invitationsParSondage[$idSondage] = [];
                 }
