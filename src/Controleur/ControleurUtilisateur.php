@@ -15,7 +15,7 @@ class ControleurUtilisateur extends ControleurGenerique
 {
     public function __construct(
         ContainerInterface $conteneur,
-        private I_UtilisateurService $utilisateurService
+        private readonly I_UtilisateurService $utilisateurService
     ) {
         parent::__construct($conteneur);
     }
@@ -48,13 +48,13 @@ class ControleurUtilisateur extends ControleurGenerique
     public function creerDepuisFormulaire(): Response
     {
         try {
-            $this->utilisateurService->creerUtilisateur(   // rajouter ?? null
-                $_REQUEST['login'],
-                $_REQUEST['prenom'],
-                $_REQUEST['nom'],
-                $_REQUEST['mdp'],
-                $_REQUEST['mdp2'],
-                $_REQUEST['email']);
+            $this->utilisateurService->creerUtilisateur(
+                $_REQUEST['login'] ?? null,
+                $_REQUEST['prenom'] ?? null,
+                $_REQUEST['nom'] ?? null,
+                $_REQUEST['mdp'] ?? null,
+                $_REQUEST['mdp2'] ?? null,
+                $_REQUEST['email'] ?? null);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return $this->rediriger('afficherFormulaireCreation');

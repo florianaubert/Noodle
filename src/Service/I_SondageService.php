@@ -3,11 +3,6 @@
 namespace App\Noodle\Service;
 
 use App\Noodle\Modele\DataObject\Sondage;
-use App\Noodle\Service\Exception\BadRequestException;
-use App\Noodle\Service\Exception\ConflictException;
-use App\Noodle\Service\Exception\ForbiddenException;
-use App\Noodle\Service\Exception\NotFoundException;
-use App\Noodle\Service\Exception\ServerErrorException;
 use App\Noodle\Service\Exception\ServiceException;
 use DateTime;
 
@@ -17,27 +12,23 @@ interface I_SondageService
     /**
      * @param string|null $codeSecret
      * @return Sondage
-     * @throws NotFoundException
+     * @throws ServiceException
      */
     public function recupererSondageExistantParCodeSecret(?string $codeSecret): Sondage;
 
     /**
      * @param int|null $idSondage
      * @param string|null $login
+     * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ConflictException
-     * @throws NotFoundException
+     * @throws ServiceException
      */
-    public function ajouterMembre(?int $idSondage, ?string $login): void;
+    public function ajouterMembre(?int $idSondage, ?string $login, ?string $loginUtilisateurConnecte): void;
 
     /**
      * @param int|null $idSondage
      * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws NotFoundException
      * @throws ServiceException
      */
     public function reinitialiserSondage(?int $idSondage, ?string $loginUtilisateurConnecte): void;
@@ -46,21 +37,17 @@ interface I_SondageService
      * @param string|null $loginUtilisateur
      * @param int|null $idSondage
      * @param int|null $estAdministrateur
+     * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws NotFoundException
      * @throws ServiceException
      */
-    public function changerDroitsAdministration(?string $loginUtilisateur, ?int $idSondage, ?int $estAdministrateur): void;
+    public function changerDroitsAdministration(?string $loginUtilisateur, ?int $idSondage, ?int $estAdministrateur, ?string $loginUtilisateurConnecte): void;
 
     /**
      * @param int|null $idSondage
      * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws NotFoundException
+     * @throws ServiceException
      */
     public function supprimerSondage(?int $idSondage, ?string $loginUtilisateurConnecte): void;
 
@@ -74,9 +61,7 @@ interface I_SondageService
      * @param string|null $organiserAuPlusTot
      * @param string|null $eviterWeekEnd
      * @return void
-     * @throws BadRequestException
-     * @throws ServerErrorException
-     * @throws NotFoundException
+     * @throws ServiceException
      */
     public function creerSondage(?DateTime $dateCreationSondage, ?string $codeSecret, ?string $loginConnecte, ?string $titre, ?int $dureeMinutesEvenement, ?int $minimumParticipants, ?string $organiserAuPlusTot, ?string $eviterWeekEnd): void;
 
@@ -85,7 +70,7 @@ interface I_SondageService
     /**
      * @param int|null $idSondage
      * @return Sondage
-     * @throws NotFoundException
+     * @throws ServiceException
      */
     public function recupererSondageExistantParId(?int $idSondage): Sondage;
 
@@ -95,23 +80,20 @@ interface I_SondageService
      * @param string|null $loginUtilisateur
      * @param int|null $idSondage
      * @param int|null $presenceRequise
+     * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws NotFoundException
      * @throws ServiceException
      */
-    public function changerPresenceRequise(?string $loginUtilisateur, ?int $idSondage, ?int $presenceRequise): void;
+    public function changerPresenceRequise(?string $loginUtilisateur, ?int $idSondage, ?int $presenceRequise, ?string $loginUtilisateurConnecte): void;
 
     /**
-     * @param $loginUtilisateur
-     * @param $idSondage
+     * @param string|null $loginUtilisateur
+     * @param int|null $idSondage
+     * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws NotFoundException
+     * @throws ServiceException
      */
-    public function supprimerMembre($loginUtilisateur, $idSondage): void;
+    public function supprimerMembre(?string $loginUtilisateur, ?int $idSondage, ?string $loginUtilisateurConnecte): void;
 
     /**
      * @param int|null $idSondage
@@ -130,14 +112,12 @@ interface I_SondageService
      * @param int|null $idSondage
      * @param string|null $loginUtilisateurConnecte
      * @return array
-     * @throws BadRequestException
-     * @throws ConflictException
-     * @throws ForbiddenException
-     * @throws NotFoundException
+     * @throws ServiceException
      */
     public function afficherFomulaireAjoutMembre(?int $idSondage, ?string $loginUtilisateurConnecte): array;
 
     /**
+     * Récupère la liste des sondages du participant dont le login est passé en paramètre
      * @param string|null $loginProprietaire
      * @return Sondage[]
      */
