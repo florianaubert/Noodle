@@ -111,20 +111,6 @@ class CreneauService implements I_CreneauService
 
     /**
      * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererCreneauxExistantParSondage(?int $idSondage) : array
-    {
-        $creneaux = $this->recuperCreneauxOuVideParSondage($idSondage);
-        if(empty($creneaux)){
-            throw new NotFoundException("Il n'y a aucun créneau pour ce sondage !");
-        }
-        return $creneaux;
-    }
-
-    /**
-     * @param int|null $idSondage
      * @param String|null $loginUtilisateurConnecte
      * @return Sondage
      * @throws BadRequestException

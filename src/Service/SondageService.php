@@ -77,20 +77,6 @@ class SondageService implements I_SondageService
     }
 
     /**
-     * @param string|null $loginProprietaire
-     * @return Sondage[]
-     * @throws NotFoundException
-     */
-    public function recuperSondagesExistantParLoginParticipant(?string $loginProprietaire) : array
-    {
-        $sondage = $this->recupererSondagesOuVideParLoginParticipant($loginProprietaire);
-        if(empty($sondage)){
-            throw new NotFoundException("Il n'y a aucun sondage pour ce participant !");
-        }
-        return $sondage;
-    }
-
-    /**
      * @param DateTime|null $dateCreationSondage
      * @param string|null $codeSecret
      * @param string|null $loginConnecte

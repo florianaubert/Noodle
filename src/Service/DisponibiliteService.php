@@ -99,20 +99,6 @@ class DisponibiliteService implements I_DisponibiliteService
         return $this->disponibiliteRepository->recupererParSondage($idSondage);
     }
 
-    /**
-     * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recuperDisponibilitesExistantParSondage(?int $idSondage) : array
-    {
-        $disponibilites = $this->recuperDisponibilitesOuVideParSondage($idSondage);
-        if(empty($disponibilites)){
-            throw new NotFoundException("Il n'y a aucune disponibilté pour ce sondage !");
-        }
-        return $disponibilites;
-    }
-
     public function recuperDisponibilitesOuNullParCle(?string $loginUtilisateurConnecte, ?int $idSondage, ?DateTime $dateEtHoraireCreneau) : ?Disponibilite
     {
         return $this->disponibiliteRepository->recupererParClePrimaire([$loginUtilisateurConnecte, $idSondage, $dateEtHoraireCreneau ? $dateEtHoraireCreneau->format('Y-m-d H:i:s') : null]);

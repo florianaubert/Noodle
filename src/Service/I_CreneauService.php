@@ -85,10 +85,4 @@ interface I_CreneauService
 
     public function recuperCreneauxOuVideParSondage(?int $idSondage): array;
 
-    /**
-     * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererCreneauxExistantParSondage(?int $idSondage): array;
 }

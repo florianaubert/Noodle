@@ -138,36 +138,9 @@ class InvitationService implements I_InvitationService
         return $this->invitationRepository->recupererParSondage($idSondage);
     }
 
-    /**
-     * @param int|null $idSondage
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererInvitationsExistantParSondage(?int $idSondage) : array
-    {
-        $invitations = $this->recuperInvitationsOuVideParSondage($idSondage);
-        if (empty($invitations)) {
-            throw new NotFoundException("Il n'y a aucune invitation pour ce sondage !");
-        }
-        return $invitations;
-    }
-
     public function recupererInvitationsOuVideParListeSondages(array $idSondages) : array
     {
         return $this->invitationRepository->recupererParSondages($idSondages);
     }
 
-    /**
-     * @param array $idSondages
-     * @return array
-     * @throws NotFoundException
-     */
-    public function recupererInvitationsExistantsParListeSondages(array $idSondages) : array
-    {
-        $invitations = $this->recupererInvitationsOuVideParListeSondages($idSondages);
-        if (empty($invitations)) {
-            throw new NotFoundException("Il n'y a aucune invitation pour ces sondages !");
-        }
-        return $invitations;
-    }
 }
