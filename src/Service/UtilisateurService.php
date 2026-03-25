@@ -161,4 +161,8 @@ class UtilisateurService implements I_UtilisateurService
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
         return $this->utilisateurRepository->recupererUtilisateursOrdonnesPrenomNom();
     }
+
+    public function recupererUtilisateursNonInscritsPourSondage(int $idSondage, string $recherche): array {
+        return $this->utilisateurRepository->recupererUtilisateursNonInscritsPourSondage($idSondage, $recherche);
+    }
 }

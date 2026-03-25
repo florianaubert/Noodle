@@ -13,4 +13,9 @@ interface I_UtilisateurRepository extends I_AbstractRepository
      */
     public function recupererUtilisateursOrdonnesPrenomNom(): array;
 
+    /**
+     * @return Utilisateur[]
+     */
+    public function recupererUtilisateursNonInscritsPourSondage(int $idSondage, string $recherche): array;
+
 }

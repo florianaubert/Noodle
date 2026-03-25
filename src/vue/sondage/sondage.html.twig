@@ -199,11 +199,20 @@
                                         <p class="is-size-4"><strong data-textfun="compteursHTML.nombreMembres()">Membres
                                                 ({{ invitations|length }})</strong></p>
                                         {% if idUtilisateur and estAdministrateurConnecte %}
-                                        <a class="button has-background-black has-text-white-ter is-size-4"
-                                           href="{{ route('afficherFormulaireAjoutMembre', {'idSondage': sondage.id}) }}">
-                                            <span class="icon is-left"><ion-icon name="person-add"></ion-icon></span>
-                                            <span>Ajouter un membre</span>
-                                        </a>
+                                        <form id="form-ajouter-membre" data-id-sondage="{{ sondage.id }}"
+                                              class="is-flex is-align-items-center is-justify-content-center is-flex-wrap-wrap gap-2 mt-3">
+                                            <div class="control has-icons-left" style="position:relative;">
+                                                <input id="loginMembre" name="login" class="input" autocomplete="off"
+                                                       type="text" placeholder="Cherche un membre..." required>
+                                                <span class="icon is-left"><ion-icon name="person"></ion-icon></span>
+                                                <div id="autocompletion" class="box" style="position:absolute; width:100%; z-index:20; display:none; max-height: 250px; overflow-y: auto; padding: 0.25rem 0; margin-top: 2px;"></div>
+                                                <div id="loading" style="visibility:hidden; position:absolute; right: 10px; top: 10px;"><ion-icon name="sync"></ion-icon></div>
+                                            </div>
+                                            <button type="submit" class="button has-background-black has-text-white-ter">
+                                                <span class="icon is-left"><ion-icon name="person-add"></ion-icon></span>
+                                                <span>Ajouter</span>
+                                            </button>
+                                        </form>
                                         {% endif %}
                                     </div>
                                     <div class="mt-5 has-background-black-ter is-overflow-y-auto scrollable-list pr-3 liste-membres">

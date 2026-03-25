@@ -78,7 +78,6 @@ function startReactiveDom(subDOM=document){
 }
 
 function registerEffect(target, key){
-    console.log("on enregistre un effet sur la clef " + key);
     if (!objetDependencies.get(target).has(key)) {
         objetDependencies.get(target).set(key, new Set());
     }

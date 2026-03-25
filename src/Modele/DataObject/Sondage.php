@@ -3,8 +3,9 @@
 namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
+use JsonSerializable;
 
-class Sondage extends AbstractDataObject implements \JsonSerializable
+class Sondage extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
         private ?int          $id,

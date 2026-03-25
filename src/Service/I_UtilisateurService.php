@@ -21,4 +21,6 @@ interface I_UtilisateurService
     public function recupererUtilisateurExistantParLogin(?string $loginUtilisateur): Utilisateur;
 
     public function recupererUtilisateursOrdonnesPrenomNom(): array;
+
+    public function recupererUtilisateursNonInscritsPourSondage(int $idSondage, string $recherche): array;
 }
