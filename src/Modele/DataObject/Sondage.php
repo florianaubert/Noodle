@@ -120,12 +120,19 @@ class Sondage extends AbstractDataObject implements JsonSerializable
     public function jsonSerialize(): array
     {
         return [
-            'id' => $this->id,
-            'titre' => $this->titre,
-            'dureeMinutesEvenement' => $this->dureeMinutesEvenement,
-            'minimumParticipants' => $this->minimumParticipants,
-            'organiserAuPlusTot' => $this->organiserAuPlusTot,
-            'eviterWeekend' => $this->eviterWeekend,
+            "id" => $this->getId(),
+            "codeSecret" => $this->getCodeSecret(),
+            "proprietaire" => [
+                "login" => $this->getProprietaire()->getLogin(),
+                "nom" => $this->getProprietaire()->getNom(),
+                "prenom" => $this->getProprietaire()->getPrenom(),
+                "email" => $this->getProprietaire()->getEmail()
+            ],
+            "titre" => $this->getTitre(),
+            "dureeMinutesEvenement" => $this->getDureeMinutesEvenement(),
+            "minimumParticipants" => $this->getMinimumParticipants(),
+            "organiserAuPlusTot" => $this->organiserAuPlusTot(),
+            "eviterWeekend" => $this->eviterWeekend(),
         ];
     }
 }

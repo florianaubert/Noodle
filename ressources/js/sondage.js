@@ -89,7 +89,7 @@ function changerPresenceRequise(button) {
     let login = button.dataset.login;
     let presenceActuelle = parseInt(button.dataset.presenceRequise);
     let nouvellePresence = presenceActuelle ? 0 : 1;
-    let URL = siteBase + "/sondages/" + idSondage + "/membres/" + login + "/presence?presenceRequise=" + nouvellePresence;
+    let URL = apiBase + "sondages/" + idSondage + "/membres/" + login + "/presence?presenceRequise=" + nouvellePresence;
 
     fetch(URL, { method: "PUT" })
         .then(response => {
@@ -130,7 +130,7 @@ function changerDroitsAdmin(button) {
     let login = button.dataset.login;
     let estAdminActuel = parseInt(button.dataset.estAdministrateur);
     let nouvelAdmin = estAdminActuel ? 0 : 1;
-    let URL = siteBase + "/sondages/" + idSondage + "/membres/" + login + "/droits?estAdministrateur=" + nouvelAdmin;
+    let URL = apiBase + "sondages/" + idSondage + "/membres/" + login + "/droits?estAdministrateur=" + nouvelAdmin;
 
     fetch(URL, { method: "PUT" })
         .then(response => {

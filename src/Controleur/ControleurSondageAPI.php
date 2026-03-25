@@ -5,6 +5,7 @@ namespace App\Noodle\Controleur;
 use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\I_SondageService;
+use App\Noodle\Service\I_UtilisateurService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +17,7 @@ class ControleurSondageAPI extends ControleurGenerique
     public function __construct (
         ContainerInterface $container,
         private I_SondageService $sondageService,
-        private \App\Noodle\Service\I_UtilisateurService $utilisateurService
+        private I_UtilisateurService $utilisateurService
     )
     {
         parent::__construct($container);
@@ -37,7 +38,7 @@ class ControleurSondageAPI extends ControleurGenerique
         }
     }
 
-    #[Route(path: '/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoireAPI', methods:["PUT"])]
+    #[Route(path: '/api/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoireAPI', methods:["PUT"])]
     public function changerPresenceObligatoire($idSondage, $login): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -52,7 +53,7 @@ class ControleurSondageAPI extends ControleurGenerique
         return new JsonResponse('', Response::HTTP_NO_CONTENT);
     }
 
-    #[Route(path: '/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministrationAPI', methods:["PUT"])]
+    #[Route(path: '/api/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministrationAPI', methods:["PUT"])]
     public function changerDroitsAdministration($idSondage, $login): Response
     {
         if (!ConnexionUtilisateur::estConnecte()) {
@@ -60,7 +61,8 @@ class ControleurSondageAPI extends ControleurGenerique
         }
         try {
 
-            $this->sondageService->changerDroitsAdministration($login, $idSondage, $_REQUEST['estAdministrateur']);
+            $this->sondageService->changerDroitsAdministration($login, $idSondage,
+                $_REQUEST['estAdministrateur'] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
         }
