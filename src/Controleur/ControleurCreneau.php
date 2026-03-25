@@ -17,10 +17,10 @@ use Symfony\Component\Routing\Attribute\Route;
 class ControleurCreneau extends ControleurGenerique
 {
     public function __construct(
-        ContainerInterface $conteneur,
-        private I_CreneauService $creneauService,
-        private I_SondageService $sondageService,
-        private I_DisponibiliteService $disponibiliteService
+        ContainerInterface                $conteneur,
+        private readonly I_CreneauService $creneauService,
+        private readonly I_SondageService $sondageService,
+        private readonly I_DisponibiliteService $disponibiliteService
     ) {
         parent::__construct($conteneur);
     }
@@ -44,10 +44,10 @@ class ControleurCreneau extends ControleurGenerique
         if(!ConnexionUtilisateur::estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
             
-            $this->creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateur);
+            $this->creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateurConnecte);
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
             return $this->rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
         } catch (ServiceException $e) {

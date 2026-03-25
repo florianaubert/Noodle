@@ -2,7 +2,6 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
@@ -62,30 +61,27 @@ class InvitationService implements I_InvitationService
     }
 
     /**
-     * @param string|null $loginUtilisateur
+     * @param string|null $loginUtilisateurConnecte
      * @param int|null $idSondage
      * @return void
      * @throws BadRequestException
      * @throws ForbiddenException
      * @throws ServiceException
      */
-    public function supprimer(?string $loginUtilisateur, ?int $idSondage): void
+    public function supprimer(?string $loginUtilisateurConnecte, ?int $idSondage): void
     {
-        if (is_null($loginUtilisateur) || is_null($idSondage)) {
+        if (is_null($loginUtilisateurConnecte) || is_null($idSondage)) {
             throw new BadRequestException("Données manquantes !");
         }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
-        if (!$this->estInvite($sondage, $loginUtilisateur)) {
+        if (!$this->estInvite($sondage, $loginUtilisateurConnecte)) {
             throw new ForbiddenException("Vous n'êtes pas invité à ce sondage !");
         }
-        if ($sondage->estProprietaire($loginUtilisateur)) {
+        if ($sondage->estProprietaire($loginUtilisateurConnecte)) {
             throw new ForbiddenException("Vous ne pouvez pas quitter ce sondage !");
         }
 
-        $this->invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
+        $this->invitationRepository->supprimer([$loginUtilisateurConnecte, $idSondage]);
     }
 
     /**
@@ -101,9 +97,6 @@ class InvitationService implements I_InvitationService
     {
         if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($prensenceRequise) || is_null($estAdministrateur)) {
             throw new BadRequestException("Données manquantes !");
-        }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
         }
         $invitation = $this->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
 

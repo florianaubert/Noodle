@@ -2,7 +2,6 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\Repository\I_CreneauRepository;
@@ -57,9 +56,6 @@ class CreneauService implements I_CreneauService
         if (is_null($idSondage) || is_null($dateTime) || is_null($loginUtilisateurConnecte)) {
             throw new BadRequestException("Données manquantes!");
         }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateurConnecte)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ForbiddenException("Vous n'avez pas de droits d'édition sur ce sondage !");
@@ -93,9 +89,6 @@ class CreneauService implements I_CreneauService
         if(is_null($idSondage) || is_null($dateEtHoraireCreneau) || is_null($loginUtilisateurConnecte)) {
             throw new BadRequestException("Données manquantes !");
         }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateurConnecte)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
         $this->recupererCreneauExistantParCle($idSondage, $dateEtHoraireCreneau);
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
@@ -122,9 +115,6 @@ class CreneauService implements I_CreneauService
         if(is_null($idSondage) || is_null($loginUtilisateurConnecte)) {
             throw new BadRequestException("Données manquantes !");
         }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateurConnecte)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
             throw new ForbiddenException("Vous n'avez pas de droits d'édition sur ce sondage!");
@@ -146,9 +136,6 @@ class CreneauService implements I_CreneauService
     {
         if(is_null($idSondage) || is_null($dateEtHoraireCreneau) || is_null($loginUtilisateurConnecte)) {
             throw new BadRequestException("Données manquantes !");
-        }
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateurConnecte)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
         }
         $creneau = $this->recupererCreneauExistantParCle($idSondage, $dateEtHoraireCreneau);
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);

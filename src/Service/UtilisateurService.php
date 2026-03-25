@@ -145,18 +145,14 @@ class UtilisateurService implements I_UtilisateurService
     }
 
     /**
-     * @param string $loginUtilisateur
+     * @param string|null $loginUtilisateurConnecte
      * @return void
-     * @throws ForbiddenException
-     * @throws ServiceException
+     * @throws NotFoundException
      */
-    public function supprimer(string $loginUtilisateur): void
+    public function supprimer(?string $loginUtilisateurConnecte): void
     {
-        $this->recupererUtilisateurExistantParLogin($loginUtilisateur);
-        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
-            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
-        }
-        $this->utilisateurRepository->supprimer([$loginUtilisateur]);
+        $this->recupererUtilisateurExistantParLogin($loginUtilisateurConnecte);
+        $this->utilisateurRepository->supprimer([$loginUtilisateurConnecte]);
         $session = Session::getInstance();
         $session->supprimer("sauvegarde_login");
         $session->supprimer("sauvegarde_mdp");

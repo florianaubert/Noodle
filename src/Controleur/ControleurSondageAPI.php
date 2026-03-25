@@ -45,7 +45,7 @@ class ControleurSondageAPI extends ControleurGenerique
         }
         try {
 
-            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"]);
+            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"], ConnexionUtilisateur::getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
         }
@@ -108,7 +108,7 @@ class ControleurSondageAPI extends ControleurGenerique
             $objet = json_decode($content);
             $login = $objet->login ?? null;
 
-            $this->sondageService->ajouterMembre($idSondage, $login);
+            $this->sondageService->ajouterMembre($idSondage, $login, ConnexionUtilisateur::getLoginUtilisateurConnecte());
             $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($login);
 
             $utilisateurDonnees = [
@@ -134,7 +134,7 @@ class ControleurSondageAPI extends ControleurGenerique
             if(!ConnexionUtilisateur::estConnecte()) {
                 return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
             }
-            $this->sondageService->supprimerMembre($login, $idSondage);
+            $this->sondageService->supprimerMembre($login, $idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
             return new JsonResponse('', Response::HTTP_NO_CONTENT);
         } catch (ServiceException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], $exception->getCode());

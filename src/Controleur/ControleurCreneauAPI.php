@@ -31,8 +31,8 @@ class ControleurCreneauAPI extends ControleurGenerique
         try {
             $objet = json_decode($request->getContent());
             $dateEtHoraire = $objet->dateEtHoraire ?? null;
-            $idUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-            $creneau = $this->creneauService->creerCreneau($idSondage, $dateEtHoraire, $idUtilisateurConnecte);
+            $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $creneau = $this->creneauService->creerCreneau($idSondage, $dateEtHoraire, $loginUtilisateurConnecte);
             return new JsonResponse($creneau, Response::HTTP_CREATED);
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());

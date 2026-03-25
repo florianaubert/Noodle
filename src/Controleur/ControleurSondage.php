@@ -2,6 +2,7 @@
 
 namespace App\Noodle\Controleur;
 
+use App\Noodle\Service\Exception\ForbiddenException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 use App\Noodle\Lib\ConnexionUtilisateur;
@@ -21,12 +22,12 @@ use Symfony\Component\Routing\Attribute\Route;
 class ControleurSondage extends ControleurGenerique
 {
     public function __construct(
-        ContainerInterface $conteneur,
-        private I_SondageService $sondageService,
-        private I_UtilisateurService $utilisateurService,
-        private I_CreneauService $creneauService,
-        private I_DisponibiliteService $disponibiliteService,
-        private I_InvitationService $invitationService
+        ContainerInterface                      $conteneur,
+        private readonly I_SondageService       $sondageService,
+        private readonly I_UtilisateurService   $utilisateurService,
+        private readonly I_CreneauService       $creneauService,
+        private readonly I_DisponibiliteService $disponibiliteService,
+        private readonly I_InvitationService $invitationService
     ) {
         parent::__construct($conteneur);
     }
@@ -103,8 +104,8 @@ class ControleurSondage extends ControleurGenerique
             "nombreDispos" => $nombreDispos,
             "meilleurCreneau" => $meilleurCreneau,
             "disponibilitesParCreneau" => $disponibilitesParCreneau,
-            "estAdministrateurConnecte" => $sondage ? $this->sondageService->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()) : false,
-            "estInviteConnecte" => $sondage ? $this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()) : false,
+            "estAdministrateurConnecte" => $this->sondageService->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
+            "estInviteConnecte" => $this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
         ]);
     }
 
@@ -303,9 +304,7 @@ class ControleurSondage extends ControleurGenerique
         }
         try {
             
-            $this->sondageService->ajouterMembre(
-                $idSondage,
-                    $_REQUEST["login"] ?? null);
+            $this->sondageService->ajouterMembre($idSondage, $_REQUEST["login"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         }
         catch (ServiceException $e) {
@@ -322,15 +321,15 @@ class ControleurSondage extends ControleurGenerique
         if (!ConnexionUtilisateur::estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateur = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
         try {
-            $this->invitationService->supprimer($loginUtilisateur, $idSondage);
+            $this->invitationService->supprimer($loginUtilisateurConnecte, $idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return $this->rediriger("accueil");
         }
         MessageFlash::ajouter("success", "Vous avez quitté le sondage.");
-        return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateur]);
+        return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateurConnecte" => $loginUtilisateurConnecte]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{loginUtilisateur}/supprimer', name:'supprimerMembre', methods:["GET"])]
@@ -342,7 +341,7 @@ class ControleurSondage extends ControleurGenerique
         try {
             
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
-            $this->sondageService->supprimerMembre($loginUtilisateur, $idSondage);
+            $this->sondageService->supprimerMembre($loginUtilisateur, $idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return $this->rediriger("accueil");
@@ -358,7 +357,7 @@ class ControleurSondage extends ControleurGenerique
         }
         try {
             
-            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"]);
+            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
             $sondage= $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error",  $e->getMessage());
@@ -374,9 +373,13 @@ class ControleurSondage extends ControleurGenerique
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
-            
-            $this->sondageService->changerDroitsAdministration($login, $idSondage, $_REQUEST['estAdministrateur']);
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            if (!$sondage->estProprietaire($loginUtilisateurConnecte)) {
+                throw new ForbiddenException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage !");
+            }
+            $this->sondageService->changerDroitsAdministration($login, $idSondage,
+                $_REQUEST['estAdministrateur'] ?? null, $loginUtilisateurConnecte);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return $this->rediriger("accueil");
