@@ -7,13 +7,17 @@ use App\Noodle\Modele\DataObject\Invitation;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\Repository\I_InvitationRepository;
+use App\Noodle\Service\Exception\BadRequestException;
+use App\Noodle\Service\Exception\ForbiddenException;
+use App\Noodle\Service\Exception\NotFoundException;
+use App\Noodle\Service\Exception\ServerErrorException;
 use App\Noodle\Service\Exception\ServiceException;
 
 class InvitationService implements I_InvitationService
 {
     public function __construct(
-        private I_InvitationRepository $invitationRepository,
-        private I_SondageService $sondageService
+        private readonly I_InvitationRepository $invitationRepository,
+        private readonly I_SondageService $sondageService
     ){}
 
     public function estAdministrateur(Sondage $sondage, ?string $login): bool {
@@ -32,9 +36,19 @@ class InvitationService implements I_InvitationService
         return $invitation !== null;
     }
 
-    public function creerInvitation(?Utilisateur $utilisateur, ?Sondage $sondage, ?bool $estAdministrateur, ?bool $presenceRequise) {
+    /**
+     * @param Utilisateur|null $utilisateur
+     * @param Sondage|null $sondage
+     * @param bool|null $estAdministrateur
+     * @param bool|null $presenceRequise
+     * @return void
+     * @throws BadRequestException
+     * @throws ServerErrorException
+     */
+    public function creerInvitation(?Utilisateur $utilisateur, ?Sondage $sondage, ?bool $estAdministrateur, ?bool $presenceRequise): void
+    {
         if (is_null($utilisateur) || is_null($sondage) ||  is_null($estAdministrateur) || is_null($presenceRequise)) {
-            throw new ServiceException("Informations manquantes pour la création de l'invitation.");
+            throw new BadRequestException("Informations manquantes pour la création de l'invitation !");
         }
         $ajout = $this->invitationRepository->ajouter(new Invitation(
             utilisateur: $utilisateur,
@@ -42,44 +56,54 @@ class InvitationService implements I_InvitationService
             estAdministrateur: $estAdministrateur,
             presenceRequise: $presenceRequise
         ));
-        if (!$ajout) {throw new ServiceException("erreur lors de  l'ajout à la BD pour l'invitation");}
+        if (!$ajout) {
+            throw new ServerErrorException("Erreur lors de l'ajout à la BD !");
+        }
     }
 
+    /**
+     * @param string|null $loginUtilisateur
+     * @param int|null $idSondage
+     * @return void
+     * @throws BadRequestException
+     * @throws ForbiddenException
+     * @throws ServiceException
+     */
     public function supprimer(?string $loginUtilisateur, ?int $idSondage): void
     {
         if (is_null($loginUtilisateur) || is_null($idSondage)) {
-            throw new ServiceException("Données manquantes.");
+            throw new BadRequestException("Données manquantes !");
         }
-        $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
-        if ($loginConnecte !== $loginUtilisateur) {
-            throw new ServiceException("Vous n'êtes pas titulaire de ce compte.");
+        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
+            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
         }
-        $sondage = $this->sondageService->recuperSondageOuNullParId($idSondage);
-        if (!$sondage) {
-            throw new ServiceException("Sondage inexistant.");
-        }
-        if (!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            throw new ServiceException("Vous n'êtes pas invité à ce sondage.");
+        $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+        if (!$this->estInvite($sondage, $loginUtilisateur)) {
+            throw new ForbiddenException("Vous n'êtes pas invité à ce sondage !");
         }
         if ($sondage->estProprietaire($loginUtilisateur)) {
-            throw new ServiceException("Vous ne pouvez pas quitter ce sondage");
+            throw new ForbiddenException("Vous ne pouvez pas quitter ce sondage !");
         }
 
         $this->invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
     }
 
-    public function supprimerInvitation(?string $loginUtilisateur, ?int $idSondage): void
-    {
-        if (is_null($loginUtilisateur) || is_null($idSondage)) {
-            throw new ServiceException("Données manquantes.");
-        }
-        $this->invitationRepository->supprimer([$loginUtilisateur, $idSondage]);
-    }
-
+    /**
+     * @param string|null $loginUtilisateur
+     * @param int|null $idSondage
+     * @param bool|null $prensenceRequise
+     * @param bool|null $estAdministrateur
+     * @return void
+     * @throws BadRequestException
+     * @throws ServiceException
+     */
     public function mettreAJour(?string $loginUtilisateur, ?int $idSondage, ?bool $prensenceRequise, ?bool $estAdministrateur): void
     {
-        if (is_null($loginUtilisateur) || is_null($idSondage)) {
-            throw new ServiceException("Données manquantes.");
+        if (is_null($loginUtilisateur) || is_null($idSondage) || is_null($prensenceRequise) || is_null($estAdministrateur)) {
+            throw new BadRequestException("Données manquantes !");
+        }
+        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
+            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
         }
         $invitation = $this->recupererInvitationExistantParCle($loginUtilisateur, $idSondage);
 
@@ -95,44 +119,54 @@ class InvitationService implements I_InvitationService
     }
 
     /**
-     * @throws ServiceException
+     * @param string|null $loginUtilisateur
+     * @param int|null $idSondage
+     * @return Invitation
+     * @throws NotFoundException
      */
     public function recupererInvitationExistantParCle(?string $loginUtilisateur, ?int $idSondage) : Invitation
     {
         $invitation = $this->recuperInvitationOuNullParCle($loginUtilisateur, $idSondage);
         if(is_null($invitation)){
-            throw new ServiceException("L'invitation n'existe pas");
+            throw new NotFoundException("L'invitation n'existe pas !");
         }
         return $invitation;
     }
 
-    public function recuperInvitationOuNullParSondage(?int $idSondage) : array|null
+    public function recuperInvitationsOuVideParSondage(?int $idSondage) : array
     {
         return $this->invitationRepository->recupererParSondage($idSondage);
     }
 
     /**
-     * @throws ServiceException
+     * @param int|null $idSondage
+     * @return array
+     * @throws NotFoundException
      */
-    public function recupererInvitationExistantParSondage(?int $idSondage) : array
+    public function recupererInvitationsExistantParSondage(?int $idSondage) : array
     {
-        $invitations = $this->recuperInvitationOuNullParSondage($idSondage);
-        if (is_null($invitations)) {
-            throw new ServiceException("L'invitation n'existe pas");
+        $invitations = $this->recuperInvitationsOuVideParSondage($idSondage);
+        if (empty($invitations)) {
+            throw new NotFoundException("Il n'y a aucune invitation pour ce sondage !");
         }
         return $invitations;
     }
 
-    public function recupererInvitationsOuNullParListeSondages(array $idSondages) : array
+    public function recupererInvitationsOuVideParListeSondages(array $idSondages) : array
     {
         return $this->invitationRepository->recupererParSondages($idSondages);
     }
 
+    /**
+     * @param array $idSondages
+     * @return array
+     * @throws NotFoundException
+     */
     public function recupererInvitationsExistantsParListeSondages(array $idSondages) : array
     {
-        $invitations = $this->recupererInvitationsOuNullParListeSondages($idSondages);
+        $invitations = $this->recupererInvitationsOuVideParListeSondages($idSondages);
         if (empty($invitations)) {
-            throw new ServiceException("Les invitations n'existent pas.");
+            throw new NotFoundException("Il n'y a aucune invitation pour ces sondages !");
         }
         return $invitations;
     }

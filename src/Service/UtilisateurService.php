@@ -7,52 +7,71 @@ use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\HTTP\Session;
 use App\Noodle\Modele\Repository\I_UtilisateurRepository;
+use App\Noodle\Service\Exception\BadRequestException;
+use App\Noodle\Service\Exception\ConflictException;
+use App\Noodle\Service\Exception\ForbiddenException;
+use App\Noodle\Service\Exception\NotFoundException;
+use App\Noodle\Service\Exception\ServerErrorException;
 use App\Noodle\Service\Exception\ServiceException;
-use Symfony\Component\HttpFoundation\Response;
+use App\Noodle\Service\Exception\UnauthorizedException;
 
 
 class UtilisateurService implements I_UtilisateurService
 {
     public function __construct(
-        private I_UtilisateurRepository $utilisateurRepository
+        private readonly I_UtilisateurRepository $utilisateurRepository
     ) {}
-    public function creerUtilisateur(?string $login, ?string $prenom, ?string $nom, ?string $mdp, ?string $mdp2, ?string $email){
+
+    /**
+     * @param string|null $login
+     * @param string|null $prenom
+     * @param string|null $nom
+     * @param string|null $mdp
+     * @param string|null $mdp2
+     * @param string|null $email
+     * @return void
+     * @throws BadRequestException
+     * @throws ConflictException
+     * @throws ServerErrorException
+     */
+    public function creerUtilisateur(?string $login, ?string $prenom, ?string $nom, ?string $mdp, ?string $mdp2, ?string $email): void
+    {
         if(is_null($login) || is_null($prenom) || is_null($nom) || is_null($mdp) || is_null($mdp2) || is_null($email)) {
-            throw new ServiceException("Login, nom, prenom, email ou mot de passe manquant.");
+            throw new BadRequestException("Données manquantes !");
         }
         $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{8,50}$/";
         if (!preg_match($regexMdp, $mdp)) {
-            throw new ServiceException("Mot de passe non conforme.");
+            throw new BadRequestException("Mot de passe non conforme !");
         }
         if ($mdp !== $mdp2) {
-            throw new ServiceException("Mots de passe distincts.");
+            throw new BadRequestException("Mots de passe distincts !");
         }
         if (strlen($email) > 255) {
-            throw new ServiceException("Longueur de l'email non conforme");
+            throw new BadRequestException("Longueur de l'email non conforme !");
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new ServiceException("Email non valide");
+            throw new BadRequestException("Email non valide !");
         }
         if (strlen($login) < 3 || strlen($login) > 30) {
-            throw new ServiceException("Longueur du login non conforme");
+            throw new BadRequestException("Longueur du login non conforme !");
         }
         if (strlen($prenom) < 1 || strlen($prenom) > 30) {
-            throw new ServiceException("Longueur du prenom non conforme");
+            throw new BadRequestException("Longueur du prenom non conforme !");
         }
         if (strlen($nom) < 1 || strlen($nom) > 30) {
-            throw new ServiceException("Longueur du nom non conforme");
+            throw new BadRequestException("Longueur du nom non conforme !");
         }
 
         $checkUtilisateur = $this->utilisateurRepository->recupererParClePrimaire([$login]);
         if($checkUtilisateur != null) {
-            throw new ServiceException("Le login est déjà pris.");
+            throw new ConflictException("Le login est déjà pris !");
         }
         $checkUtilisateur = $this->utilisateurRepository->recupererParEmail($email);
         if ($checkUtilisateur != null) {
-            throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
+            throw new ConflictException("Un compte est déjà enregistré avec cette adresse mail !");
         }
 
-        $utilisateur = new Utilisateur( // utiliser les paramètres passés
+        $utilisateur = new Utilisateur(
             login: $login,
             nom: $nom,
             prenom: $prenom,
@@ -66,44 +85,57 @@ class UtilisateurService implements I_UtilisateurService
                 $session->enregistrer("sauvegarde_mdp", $mdp);
             }
             else {
-                throw new ServiceException("Une erreur est survenue lors de la création de l'utilisateur");
+                throw new ServerErrorException("Erreur lors de l'ajout à la BD !");
             }
     }
 
-    public function mettreAJour(string $loginUtilisateur, ?string $prenom, ?string $nom, ?string $email, ?string $mdpActuel, ?string $mdp, ?string $mdp2): void
+    /**
+     * @param string|null $loginUtilisateur
+     * @param string|null $prenom
+     * @param string|null $nom
+     * @param string|null $email
+     * @param string|null $mdpActuel
+     * @param string|null $mdp
+     * @param string|null $mdp2
+     * @return void
+     * @throws BadRequestException
+     * @throws ConflictException
+     * @throws ServiceException
+     */
+    public function mettreAJour(?string $loginUtilisateur, ?string $prenom, ?string $nom, ?string $email, ?string $mdpActuel, ?string $mdp, ?string $mdp2): void
     {
         if (is_null($loginUtilisateur) || is_null($prenom) || is_null($nom) || is_null($email) || is_null($mdpActuel) || is_null($mdp) || is_null($mdp2)) {
-            throw new ServiceException("Login, nom, prenom, email ou mot de passe actuel manquant.");
+            throw new BadRequestException("Login, nom, prenom, email ou mot de passe actuel manquant !");
         }
         if (strlen($loginUtilisateur) < 3 || strlen($loginUtilisateur) > 30) {
-            throw new ServiceException("Longueur du login non conforme");
+            throw new BadRequestException("Longueur du login non conforme !");
         }
         if (strlen($prenom) < 1 || strlen($prenom) > 30) {
-            throw new ServiceException("Longueur du prenom non conforme");
+            throw new BadRequestException("Longueur du prenom non conforme !");
         }
         if (strlen($nom) < 1 || strlen($nom) > 30) {
-            throw new ServiceException("Longueur du nom non conforme");
+            throw new BadRequestException("Longueur du nom non conforme !");
         }
         if (strlen($email) > 255) {
-            throw new ServiceException("Longueur de l'email non conforme");
+            throw new BadRequestException("Longueur de l'email non conforme !");
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new ServiceException("Email non valide");
+            throw new BadRequestException("Email non valide !");
         }
         $checkEmail = $this->utilisateurRepository->recupererParEmail($email);
         if ($checkEmail !== null && $checkEmail->getLogin() !== $loginUtilisateur) {
-            throw new ServiceException("Un compte est déjà enregistré avec cette adresse mail");
+            throw new ConflictException("Un compte est déjà enregistré avec cette adresse mail !");
         }
         $regexMdp = "/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*_=+\-]).{6,50}$/";
         if (!preg_match($regexMdp, $mdp)) {
-            throw new ServiceException("Mot de passe non conforme.");
+            throw new BadRequestException("Mot de passe non conforme !");
         }
         if ($mdp !== $mdp2) {
-            throw new ServiceException("Mots de passe distincts.");
+            throw new BadRequestException("Mots de passe distincts !");
         }
-        $utilisateur = self::recupererUtilisateurExistantParLogin($loginUtilisateur);
+        $utilisateur = $this->recupererUtilisateurExistantParLogin($loginUtilisateur);
         if (!MotDePasse::verifier($mdpActuel, $utilisateur->getMdpHache())) {
-            throw new ServiceException("Ancien mot de passe erroné");
+            throw new BadRequestException("Ancien mot de passe erroné !");
         }
         $utilisateur->setNom($nom);
         $utilisateur->setPrenom($prenom);
@@ -112,8 +144,18 @@ class UtilisateurService implements I_UtilisateurService
         $this->utilisateurRepository->mettreAJour($utilisateur);
     }
 
+    /**
+     * @param string $loginUtilisateur
+     * @return void
+     * @throws ForbiddenException
+     * @throws ServiceException
+     */
     public function supprimer(string $loginUtilisateur): void
     {
+        $this->recupererUtilisateurExistantParLogin($loginUtilisateur);
+        if (!ConnexionUtilisateur::estUtilisateur($loginUtilisateur)) {
+            throw new ForbiddenException("Vous n'êtes pas titulaire de ce compte !");
+        }
         $this->utilisateurRepository->supprimer([$loginUtilisateur]);
         $session = Session::getInstance();
         $session->supprimer("sauvegarde_login");
@@ -121,18 +163,26 @@ class UtilisateurService implements I_UtilisateurService
         ConnexionUtilisateur::deconnecter();
     }
 
+    /**
+     * @param string|null $login
+     * @param string|null $mdp
+     * @return void
+     * @throws BadRequestException
+     * @throws ServiceException
+     * @throws UnauthorizedException
+     */
     public function connecter(?string $login, ?string $mdp): void
     {
         if (is_null($login) || is_null($mdp)) {
-            throw new ServiceException("Login ou mot de passe manquant.");
+            throw new BadRequestException("Login ou mot de passe manquant !");
         }
 
         $utilisateur = self::recupererUtilisateurExistantParLogin($login);
         if (!MotDePasse::verifier($mdp, $utilisateur->getMdpHache())) {
-            throw new ServiceException("Identifiants incorrects.");
+            throw new UnauthorizedException("Identifiants incorrects.");
         }
 
-        ConnexionUtilisateur::connecter($utilisateur->getLogin());
+        ConnexionUtilisateur::connecter($login);
         $session = Session::getInstance();
         $session->enregistrer("sauvegarde_login", $login);
         $session->enregistrer("sauvegarde_mdp", $mdp);
@@ -148,12 +198,16 @@ class UtilisateurService implements I_UtilisateurService
         return $this->utilisateurRepository->recupererParClePrimaire([$loginUtilisateur]);
     }
 
+    /**
+     * @param string|null $loginUtilisateur
+     * @return Utilisateur
+     * @throws NotFoundException
+     */
     public function recupererUtilisateurExistantParLogin(?string $loginUtilisateur): Utilisateur
     {
         $utilisateur = $this->recupererUtilisateurOuNullParLogin($loginUtilisateur);
-        //Lève une exception si l'utilisateur n'existe pas...
-        if ($utilisateur == null) {
-            throw new ServiceException("Utilisateur introuvable", Response::HTTP_NOT_FOUND);
+        if (is_null($utilisateur)) {
+            throw new NotFoundException("Utilisateur introuvable");
         }
         return $utilisateur;
     }
