@@ -26,19 +26,19 @@ class UtilisateurServiceTest extends TestCase
 
     public function testCreerUtilisateurParametresNull(): void {
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Login, nom, prenom, email ou mot de passe manquant.");
+        $this->expectExceptionMessage("Données manquantes !");
         $this->service->creerUtilisateur(null, "prenom", "nom", "Password1!", "Password1!", "test@mail.com");
     }
 
     public function testCreerUtilisateurMDPInvalide(): void {
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Mot de passe non conforme.");
+        $this->expectExceptionMessage("Mot de passe non conforme !");
         $this->service->creerUtilisateur("login", "prenom", "nom", "abc", "abc", "test@mail.com");
     }
 
     public function testCreerUtilisateurMDPsDistincts(): void {
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Mots de passe distincts.");
+        $this->expectExceptionMessage("Mots de passe distincts !");
         $this->service->creerUtilisateur("login", "prenom", "nom", "Password1!", "Password2!", "test@mail.com");
     }
 
@@ -97,7 +97,7 @@ class UtilisateurServiceTest extends TestCase
     public function testCreerUtilisateurLoginDejaPris(): void {
         $this->utilisateurRepositoryMock->method("recupererParClePrimaire")->willReturn(new Utilisateur("guibalf"));
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Le login est déjà pris.");
+        $this->expectExceptionMessage("Le login est déjà pris !");
         $this->service->creerUtilisateur("guibalf", "prenom", "nom", "Password1!", "Password1!", "test@mail.com");
     }
 
@@ -114,7 +114,7 @@ class UtilisateurServiceTest extends TestCase
         $this->utilisateurRepositoryMock->method("recupererParEmail")->willReturn(null);
         $this->utilisateurRepositoryMock->method("ajouter")->willReturn(false);
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Une erreur est survenue lors de la création de l'utilisateur");
+        $this->expectExceptionMessage("Erreur lors de l'ajout à la BD !");
         $this->service->creerUtilisateur("login", "prenom", "nom", "Password1!", "Password1!", "test@mail.com");
     }
 
@@ -133,7 +133,7 @@ class UtilisateurServiceTest extends TestCase
 
     public function testMettreAJourParametresNull(): void {
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Login, nom, prenom, email ou mot de passe actuel manquant.");
+        $this->expectExceptionMessage("Login, nom, prenom, email ou mot de passe actuel manquant !");
         $this->service->mettreAJour("login", null, "nom", "test@mail.com", "Password1!", "Password1!", "Password1!");
     }
 
@@ -199,14 +199,14 @@ class UtilisateurServiceTest extends TestCase
     public function testMettreAJourMDPInvalide(): void {
         $this->utilisateurRepositoryMock->method("recupererParEmail")->willReturn(null);
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Mot de passe non conforme.");
+        $this->expectExceptionMessage("Mot de passe non conforme !");
         $this->service->mettreAJour("login", "prenom", "nom", "flo@flo.flo", "abc", "abc", "abc");
     }
 
     public function testMettreAJourMDPsDistincts(): void {
         $this->utilisateurRepositoryMock->method("recupererParEmail")->willReturn(null);
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Mots de passe distincts.");
+        $this->expectExceptionMessage("Mots de passe distincts !");
         $this->service->mettreAJour("login", "prenom", "nom", "test@mail.com", "Password1!", "Password2!", "Password1!");
     }
 
@@ -233,16 +233,17 @@ class UtilisateurServiceTest extends TestCase
     }
 
     public function testSupprimerValide(): void {
+        $this->utilisateurRepositoryMock->method("recupererParClePrimaire")->willReturn(new Utilisateur("login", null, null, null, MotDePasse::hacher("Password1!")));
         $this->utilisateurRepositoryMock->method("supprimer")->willReturnCallback(function (array $cle) {
-            $this->assertEquals(["TestPourLesTests"], $cle);
+            $this->assertEquals(["login"], $cle);
             return true;
         });
-        $this->service->supprimer("TestPourLesTests");
+        $this->service->supprimer("login");
     }
 
     public function testConnecterParametresNull(): void {
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Login ou mot de passe manquant.");
+        $this->expectExceptionMessage("Login ou mot de passe manquant !");
         $this->service->connecter(null, "Password1!");
     }
 
