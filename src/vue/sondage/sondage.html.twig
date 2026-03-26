@@ -77,14 +77,14 @@
                                     <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                                     <span>Valider Modification(s)</span>
                                 </button>
-                                <a class="button is-warning"
-                                   href="{{ route('reinitialiserSondage', {'idSondage': sondage.id}) }}">
+                                <a class="button is-warning" data-id-sondage="{{ sondage.id }}">
+                                   {# href="{{ route('reinitialiserSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="refresh"></ion-icon></span>
                                     <span>Réinitialiser</span>
                                 </a>
                                 {% endif %}
                                 {% if sondage.estProprietaire(idUtilisateur) %}
-                                <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id}}">
+                                <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
                                    {# href="{{ route('supprimerSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                                     <span>Supprimer</span>

@@ -175,4 +175,21 @@ class ControleurSondageAPI extends ControleurGenerique
             return new JsonResponse(['error' => $exception->getMessage()], $code);
         }
     }
+
+    #[Route(path: '/api/sondages/{idSondage}', name: 'reinitialiserSondageAPI', methods: ["PUT"])]
+    public function reinitialiserSondage($idSondage) : Response
+    {
+        if (!ConnexionUtilisateur::estConnecte()) {
+            return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
+        }
+        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        try{
+            $this->sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return new JsonResponse($sondage, Response::HTTP_NO_CONTENT);
+        }
+        catch(ServiceException $exception){
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getCode());
+        }
+    }
 }
