@@ -2,7 +2,9 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Invitation extends AbstractDataObject
+use JsonSerializable;
+
+class Invitation extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
         private ?Utilisateur $utilisateur = null,
@@ -56,5 +58,34 @@ class Invitation extends AbstractDataObject
     public function setPresenceRequise(?bool $presenceRequise): void
     {
         $this->presenceRequise = $presenceRequise;
+    }
+
+    public function jsonSerialize(): array
+    {
+        return [
+            "utilisateur" => [
+                "login" => $this->getUtilisateur()->getLogin(),
+                "nom" => $this->getUtilisateur()->getNom(),
+                "prenom" => $this->getUtilisateur()->getPrenom(),
+                "email" => $this->getUtilisateur()->getEmail()
+            ],
+            "sondage" => [
+                "id" => $this->getSondage()->getId(),
+                "codeSecret" => $this->getSondage()->getCodeSecret(),
+                "proprietaire" => [
+                    "login" => $this->getSondage()->getProprietaire()->getLogin(),
+                    "nom" => $this->getSondage()->getProprietaire()->getNom(),
+                    "prenom" => $this->getSondage()->getProprietaire()->getPrenom(),
+                    "email" => $this->getSondage()->getProprietaire()->getEmail()
+                ],
+                "titre" => $this->getSondage()->getTitre(),
+                "dureeMinutesEvenement" => $this->getSondage()->getDureeMinutesEvenement(),
+                "minimumParticipants" => $this->getSondage()->getMinimumParticipants(),
+                "organiserAuPlusTot" => $this->getSondage()->organiserAuPlusTot(),
+                "eviterWeekend" => $this->getSondage()->eviterWeekend(),
+            ],
+            "estAdministrateur" => $this->estAdministrateur(),
+            "presenceRequise" => $this->presenceRequise()
+        ];
     }
 }

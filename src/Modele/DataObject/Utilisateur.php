@@ -66,7 +66,8 @@ class Utilisateur extends AbstractDataObject implements JsonSerializable
         return [
             "login" => $this->getLogin(),
             "nom" => $this->getNom(),
-            "prenom" => $this->getPrenom()
+            "prenom" => $this->getPrenom(),
+            "email" => $this->getEmail()
         ];
     }
 }

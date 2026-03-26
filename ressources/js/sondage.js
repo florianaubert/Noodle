@@ -18,6 +18,46 @@ let compteurs = reactive({
     }
 }, "compteursHTML");
 
+
+//action reinitialiserSondage
+let reinitialiserButtons = document.querySelectorAll(".is-warning");
+for(let element of reinitialiserButtons) {
+    element.addEventListener("click", function (e) {
+        e.preventDefault();
+        reinitialiserSondage(e.currentTarget);
+    })
+}
+
+function reinitialiserSondage(button) {
+    let idSondage = button.dataset.idSondage;
+    let URL = apiBase + "sondages/" + idSondage;
+
+    fetch(URL, { method: "PUT"})
+        .then(response => {
+            if (response.status === 204) {
+                let divListeCreneaux = document.getElementById("liste-creneaux");
+                divListeCreneaux.innerHTML = "";
+                let minimumParticipant = document.getElementById("edit-minimum");
+                minimumParticipant.value = 1;
+                let toggleButtons = document.querySelectorAll(".toggle-presence");
+                for (let toggleButton of toggleButtons) {
+                    toggleButton.dataset.presenceRequise = 0;
+                    let icon = toggleButton.querySelector("ion-icon");
+                    let span = toggleButton.querySelector("span");
+                    let memberBox = toggleButton.closest(".box.media");
+                    let labelPresence = memberBox.querySelector(".label-presence");
+                    icon.setAttribute("name", "lock-open");
+                    span.classList.remove("has-text-danger");
+                    span.classList.add("has-text-primary");
+                    labelPresence.textContent = "Présence optionnelle";
+                }
+            } else {
+                console.error("Erreur lors de la suppression");
+            }
+        });
+}
+
+
 // action supprimer Sondage
 let buttons = document.querySelectorAll(".delete-sondage");
 for (let element of buttons) {
@@ -89,7 +129,7 @@ function changerPresenceRequise(button) {
     let login = button.dataset.login;
     let presenceActuelle = parseInt(button.dataset.presenceRequise);
     let nouvellePresence = presenceActuelle ? 0 : 1;
-    let URL = siteBase + "/sondages/" + idSondage + "/membres/" + login + "/presence?presenceRequise=" + nouvellePresence;
+    let URL = apiBase + "sondages/" + idSondage + "/membres/" + login + "/presence?presenceRequise=" + nouvellePresence;
 
     fetch(URL, { method: "PUT" })
         .then(response => {
@@ -130,7 +170,7 @@ function changerDroitsAdmin(button) {
     let login = button.dataset.login;
     let estAdminActuel = parseInt(button.dataset.estAdministrateur);
     let nouvelAdmin = estAdminActuel ? 0 : 1;
-    let URL = siteBase + "/sondages/" + idSondage + "/membres/" + login + "/droits?estAdministrateur=" + nouvelAdmin;
+    let URL = apiBase + "sondages/" + idSondage + "/membres/" + login + "/droits?estAdministrateur=" + nouvelAdmin;
 
     fetch(URL, { method: "PUT" })
         .then(response => {

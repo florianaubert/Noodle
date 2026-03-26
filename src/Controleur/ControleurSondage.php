@@ -329,7 +329,7 @@ class ControleurSondage extends ControleurGenerique
             return $this->rediriger("accueil");
         }
         MessageFlash::ajouter("success", "Vous avez quitté le sondage.");
-        return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateurConnecte" => $loginUtilisateurConnecte]);
+        return $this->rediriger( "afficherListeMesSondages", ["loginUtilisateur" => $loginUtilisateurConnecte]);
     }
 
     #[Route(path: '/sondages/{idSondage}/membres/{loginUtilisateur}/supprimer', name:'supprimerMembre', methods:["GET"])]
