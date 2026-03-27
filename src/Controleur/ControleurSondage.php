@@ -2,10 +2,11 @@
 
 namespace App\Noodle\Controleur;
 
+use App\Noodle\Lib\ConnexionUtilisateurInterface;
 use App\Noodle\Service\Exception\ForbiddenException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Lib\MessageFlash;
 use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Sondage;
@@ -27,7 +28,8 @@ class ControleurSondage extends ControleurGenerique
         private readonly I_UtilisateurService   $utilisateurService,
         private readonly I_CreneauService       $creneauService,
         private readonly I_DisponibiliteService $disponibiliteService,
-        private readonly I_InvitationService $invitationService
+        private readonly I_InvitationService $invitationService,
+        private readonly ConnexionUtilisateurInterface $connexionUtilisateur
     ) {
         parent::__construct($conteneur);
     }
@@ -104,18 +106,18 @@ class ControleurSondage extends ControleurGenerique
             "nombreDispos" => $nombreDispos,
             "meilleurCreneau" => $meilleurCreneau,
             "disponibilitesParCreneau" => $disponibilitesParCreneau,
-            "estAdministrateurConnecte" => $this->sondageService->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
-            "estInviteConnecte" => $this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
+            "estAdministrateurConnecte" => $this->sondageService->estAdministrateur($sondage, $this->connexionUtilisateur->getLoginUtilisateurConnecte()),
+            "estInviteConnecte" => $this->sondageService->estInvite($sondage, $this->connexionUtilisateur->getLoginUtilisateurConnecte()),
         ]);
     }
 
     #[Route(path: '/utilisateurs/{loginUtilisateur}/sondages', name:'afficherListeMesSondages', methods:["GET"])]
     public function afficherListeMesSondages($loginUtilisateur): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        if ($loginUtilisateur != ConnexionUtilisateur::getLoginUtilisateurConnecte()) {
+        if ($loginUtilisateur != $this->connexionUtilisateur->getLoginUtilisateurConnecte()) {
             MessageFlash::ajouter("danger", "Vous devez être le titulaire du compte pour accéder à cette page.");
             return $this->rediriger( "accueil");
         }
@@ -150,7 +152,7 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/nouveau', name:'afficherFormulaireCreationSondage', methods:["GET"])]
     public function afficherFormulaireCreationSondage(): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         return $this->afficherTwig('sondage/creationSondage.html.twig');
@@ -159,7 +161,7 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/nouveau', name:'creerSondage', methods:["POST"])]
     public function creerSondage(): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try{
@@ -168,7 +170,7 @@ class ControleurSondage extends ControleurGenerique
             $this->sondageService->creerSondage(
                 new DateTime('now'),
                 $codeSecret,
-                ConnexionUtilisateur::getLoginUtilisateurConnecte(),
+                $this->connexionUtilisateur->getLoginUtilisateurConnecte(),
                 $_REQUEST["titre"] ?? null,
                 (int) $_REQUEST["dureeMinutesEvenement"] ?? null,
                 (int) $_REQUEST["minimumParticipants"] ?? null,
@@ -187,10 +189,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/modifier', name:'afficherFormulaireMiseAJourSondage', methods:["GET"])]
     public function afficherFormulaireMiseAJourSondage($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try {
             
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
@@ -209,10 +211,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/modifier', name:'mettreAJourSondage', methods:["POST"])]
     public function mettreAJourSondage($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try {
             
             $this->sondageService->mettreAJour(
@@ -236,10 +238,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/supprimer', name:'supprimerSondage', methods:["GET"])]
     public function supprimerSondage($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try {
             
             $this->sondageService->supprimerSondage($idSondage, $loginUtilisateurConnecte);
@@ -255,10 +257,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/reinitialiser', name:'reinitialiserSondage', methods:["GET"])]
     public function reinitialiserSondage($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try{
             
             $this->sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
@@ -275,10 +277,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'afficherFormulaireAjoutMembre', methods:["GET"])]
     public function afficherFormulaireAjoutMembre($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try {
             
             $utilisateurs = $this->sondageService->afficherFomulaireAjoutMembre(
@@ -299,12 +301,12 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/membres/nouveau', name:'ajouterMembre', methods:["POST"])]
     public function ajouterMembre($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
             
-            $this->sondageService->ajouterMembre($idSondage, $_REQUEST["login"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->ajouterMembre($idSondage, $_REQUEST["login"] ?? null, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         }
         catch (ServiceException $e) {
@@ -318,10 +320,10 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/quitter', name:'quitterSondage', methods:["GET"])]
     public function quitterSondage($idSondage): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try {
             $this->invitationService->supprimer($loginUtilisateurConnecte, $idSondage);
         } catch (ServiceException $e) {
@@ -335,13 +337,13 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/membres/{loginUtilisateur}/supprimer', name:'supprimerMembre', methods:["GET"])]
     public function supprimerMembre($idSondage, $loginUtilisateur): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
             
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
-            $this->sondageService->supprimerMembre($loginUtilisateur, $idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->supprimerMembre($loginUtilisateur, $idSondage, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error", $e->getMessage());
             return $this->rediriger("accueil");
@@ -352,12 +354,12 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoire', methods:["GET"])]
     public function changerPresenceObligatoire($idSondage, $login): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
             
-            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"] ?? null, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
             $sondage= $this->sondageService->recupererSondageExistantParId($idSondage);
         } catch (ServiceException $e) {
             MessageFlash::ajouter("error",  $e->getMessage());
@@ -369,12 +371,12 @@ class ControleurSondage extends ControleurGenerique
     #[Route(path: '/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministration', methods:["GET"])]
     public function changerDroitsAdministration($idSondage, $login): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return $this->rediriger( "afficherFormulaireConnexion");
         }
         try {
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
-            $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
             if (!$sondage->estProprietaire($loginUtilisateurConnecte)) {
                 throw new ForbiddenException("Vous n'avez pas le droit de changer les droits d'administration des membres de ce sondage !");
             }

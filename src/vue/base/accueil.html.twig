@@ -8,9 +8,9 @@
             <div class="columns has-text-centered has-text-white-ter is-size-3">
                 <div class="column">
                     <p>Bienvenue sur <strong>Noodle</strong>!</p>
-                    {% if idUtilisateur %}
+                    {% if connexionUtilisateur.loginUtilisateurConnecte %}
                     <div class="has-text-centered mt-3">
-                        <a class="button has-background-black is-size-3" href="{{ route('afficherListeMesSondages', {'loginUtilisateur': idUtilisateur}) }}">
+                        <a class="button has-background-black is-size-3" href="{{ route('afficherListeMesSondages', {'loginUtilisateur': connexionUtilisateur.loginUtilisateurConnecte}) }}">
                             <span class="icon is-left"><ion-icon name="eye"></ion-icon></span>
                             <span>Consulter mes sondages</span>
                         </a>

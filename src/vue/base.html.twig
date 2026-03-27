@@ -32,8 +32,8 @@
                 <div id="navSite" class="navbar-menu">
                     <div class="navbar-start">
                         <a href="{{ route('accueil') }}" class="navbar-item">Accueil</a>
-                        {% if idUtilisateur %}
-                        <a href="{{ route('afficherListeMesSondages',{'loginUtilisateur':idUtilisateur}) }}"
+                        {% if connexionUtilisateur.loginUtilisateurConnecte %}
+                        <a href="{{ route('afficherListeMesSondages',{'loginUtilisateur':connexionUtilisateur.loginUtilisateurConnecte}) }}"
                            class="navbar-item">
                             Mes sondages
                         </a>

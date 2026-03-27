@@ -70,7 +70,7 @@
                                 </span>
                             </div>
                             {% endif %}
-                            {% if idUtilisateur and estInviteConnecte %}
+                            {% if connexionUtilisateur.loginUtilisateurConnecte and estInviteConnecte %}
                             <div class="buttons is-centered mt-2">
                                 {% if estAdministrateurConnecte %}
                                 <button class="button is-link edit-sondage" data-id-sondage="{{ sondage.id }}">
@@ -83,7 +83,7 @@
                                     <span>Réinitialiser</span>
                                 </a>
                                 {% endif %}
-                                {% if sondage.estProprietaire(idUtilisateur) %}
+                                {% if sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte) %}
                                 <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
                                    {# href="{{ route('supprimerSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
@@ -103,7 +103,7 @@
                             <div class="column is-half">
                                 <div class="has-text-centered">
                                     <p class="is-size-4"><strong>Créneaux ({{ creneaux|length }})</strong></p>
-                                    {% if idUtilisateur and estAdministrateurConnecte %}
+                                    {% if connexionUtilisateur.loginUtilisateurConnecte and estAdministrateurConnecte %}
                                         <form id="form-creer-creneau" data-id-sondage="{{ sondage.id }}"
                                               data-duree-minutes="{{ sondage.dureeMinutesEvenement }}"
                                               action="{{ route('creerCreneauAPI', {'idSondage': sondage.id}) }}" method="post"
@@ -129,7 +129,7 @@
                                         {% set estDispoPourConnecte = false %}
 
                                         {% for d in disposCreneau %}
-                                            {% if d.utilisateur.login == idUtilisateur %}
+                                            {% if d.utilisateur.login == connexionUtilisateur.loginUtilisateurConnecte %}
                                                 {% set estDispoPourConnecte = true %}
                                             {% endif %}
                                         {% endfor %}
@@ -176,7 +176,7 @@
                                         </div>
                                         <div class="media-right">
                                             <div class="buttons">
-                                                {% if idUtilisateur and estInviteConnecte %}
+                                                {% if connexionUtilisateur.loginUtilisateurConnecte and estInviteConnecte %}
                                                 <a class="icon-container"
                                                    href="{{ route('afficherFormulaireInscriptionCreneau', {'idSondage': sondage.id, 'dateEtHoraireCreneau': creneau.dateEtHoraire|date('Y-m-d H:i')}) }}">
                                                     <span class="icon is-right has-text-link"><ion-icon
@@ -198,7 +198,7 @@
                                     <div class="has-text-centered">
                                         <p class="is-size-4"><strong data-textfun="compteursHTML.nombreMembres()">Membres
                                                 ({{ invitations|length }})</strong></p>
-                                        {% if idUtilisateur and estAdministrateurConnecte %}
+                                        {% if connexionUtilisateur.loginUtilisateurConnecte and estAdministrateurConnecte %}
                                         <form id="form-ajouter-membre" data-id-sondage="{{ sondage.id }}"
                                               class="is-flex is-align-items-center is-justify-content-center is-flex-wrap-wrap gap-2 mt-3">
                                             <div class="control has-icons-left" style="position:relative;">
@@ -249,7 +249,7 @@
                                             </div>
                                             <div class="media-right">
                                                 <div class="buttons">
-                                                    {% if idUtilisateur and estAdministrateurConnecte %}
+                                                    {% if connexionUtilisateur.loginUtilisateurConnecte and estAdministrateurConnecte %}
                                                     <button class="icon-container toggle-presence" 
                                                             data-id-sondage="{{ sondage.id }}" 
                                                             data-login="{{ utilisateurInvite.login }}" 
@@ -257,7 +257,7 @@
                                                         <span class="icon is-right {{ invitation.presenceRequise ? 'has-text-danger' : 'has-text-primary' }}"><ion-icon
                                                                 name="{{ invitation.presenceRequise ? 'lock-closed' : 'lock-open' }}"></ion-icon></span>
                                                     </button>
-                                                    {% if sondage.estProprietaire(idUtilisateur) and idUtilisateur != utilisateurInvite.login %}
+                                                    {% if sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte) and connexionUtilisateur.loginUtilisateurConnecte != utilisateurInvite.login %}
                                                     <button class="icon-container toggle-admin"
                                                             data-id-sondage="{{ sondage.id }}"
                                                             data-login="{{ utilisateurInvite.login }}"
@@ -266,7 +266,7 @@
                                                                 name="key"></ion-icon></span>
                                                     </button>
                                                     {% endif %}
-                                                    {% if idUtilisateur != utilisateurInvite.login and (not invitation.estAdministrateur or sondage.estProprietaire(idUtilisateur)) %}
+                                                    {% if connexionUtilisateur.loginUtilisateurConnecte != utilisateurInvite.login and (not invitation.estAdministrateur or sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte)) %}
                                                     <button class="delete delete-membre"
                                                             data-id-sondage="{{ sondage.id }}"
                                                             data-login="{{ utilisateurInvite.login }}"></button>

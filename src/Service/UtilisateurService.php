@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Lib\MotDePasse;
 use App\Noodle\Modele\DataObject\Utilisateur;
 use App\Noodle\Modele\HTTP\Session;
@@ -153,10 +153,6 @@ class UtilisateurService implements I_UtilisateurService
     {
         $this->recupererUtilisateurExistantParLogin($loginUtilisateurConnecte);
         $this->utilisateurRepository->supprimer([$loginUtilisateurConnecte]);
-        $session = Session::getInstance();
-        $session->supprimer("sauvegarde_login");
-        $session->supprimer("sauvegarde_mdp");
-        ConnexionUtilisateur::deconnecter();
     }
 
     /**
@@ -167,7 +163,7 @@ class UtilisateurService implements I_UtilisateurService
      * @throws ServiceException
      * @throws UnauthorizedException
      */
-    public function connecter(?string $login, ?string $mdp): void
+    public function authentifier(?string $login, ?string $mdp): Utilisateur
     {
         if (is_null($login) || is_null($mdp)) {
             throw new BadRequestException("Login ou mot de passe manquant !");
@@ -177,16 +173,7 @@ class UtilisateurService implements I_UtilisateurService
         if (!MotDePasse::verifier($mdp, $utilisateur->getMdpHache())) {
             throw new UnauthorizedException("Identifiants incorrects.");
         }
-
-        ConnexionUtilisateur::connecter($login);
-        $session = Session::getInstance();
-        $session->enregistrer("sauvegarde_login", $login);
-        $session->enregistrer("sauvegarde_mdp", $mdp);
-    }
-
-    public function deconnecter(): void
-    {
-        ConnexionUtilisateur::deconnecter();
+        return $utilisateur;
     }
 
     public function recupererUtilisateurOuNullParLogin(?string $loginUtilisateur): ?Utilisateur

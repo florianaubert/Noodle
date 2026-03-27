@@ -44,7 +44,7 @@
                                        href="{{ route('afficherSondage', {'codeSondage': sondage.codeSecret}) }}">
                                         <span class="icon"><ion-icon name="eye"></ion-icon></span>
                                     </a>
-                                    {% if sondage.estProprietaire(idUtilisateur) %}
+                                    {% if sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte) %}
                                     <a class="icon-container"
                                        href="{{ route('afficherFormulaireMiseAJourSondage', {'idSondage': sondage.id}) }}">
                                         <span class="icon"><ion-icon name="pencil"></ion-icon></span>

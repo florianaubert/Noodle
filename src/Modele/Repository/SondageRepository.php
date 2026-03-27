@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Modele\Repository;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Modele\DataObject\AbstractDataObject;
 use App\Noodle\Modele\DataObject\Creneau;
 use App\Noodle\Modele\DataObject\Disponibilite;
