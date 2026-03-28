@@ -2,7 +2,8 @@
 
 namespace App\Noodle\Controleur;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurInterface;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\I_CreneauService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -16,7 +17,8 @@ class ControleurCreneauAPI extends ControleurGenerique
 
     public function __construct (
         ContainerInterface $container,
-        private readonly I_CreneauService $creneauService
+        private readonly I_CreneauService $creneauService,
+        private readonly ConnexionUtilisateurInterface $connexionUtilisateur
     )
     {
         parent::__construct($container);
@@ -25,13 +27,13 @@ class ControleurCreneauAPI extends ControleurGenerique
     #[Route(path: "/api/sondages/{idSondage}/creneaux", name: "creerCreneauAPI", methods: ["POST"])]
     public function creerCreneau($idSondage, Request $request): Response
     {
-        if(!ConnexionUtilisateur::estConnecte()) {
+        if(!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour poster une publication!'], Response::HTTP_UNAUTHORIZED);
         }
         try {
             $objet = json_decode($request->getContent());
             $dateEtHoraire = $objet->dateEtHoraire ?? null;
-            $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
             $creneau = $this->creneauService->creerCreneau($idSondage, $dateEtHoraire, $loginUtilisateurConnecte);
             return new JsonResponse($creneau, Response::HTTP_CREATED);
         } catch (ServiceException $e) {

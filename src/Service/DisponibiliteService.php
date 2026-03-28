@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Service;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Modele\DataObject\Disponibilite;
 use App\Noodle\Modele\DataObject\Sondage;
 use App\Noodle\Modele\DataObject\Utilisateur;

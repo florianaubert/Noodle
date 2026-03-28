@@ -69,15 +69,15 @@ services:
   # Controleurs
   App\Noodle\Controleur\ControleurUtilisateur:
     class: App\Noodle\Controleur\ControleurUtilisateur
-    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService']
+    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Lib\ConnexionUtilisateurSession', '@App\Noodle\Lib\ConnexionUtilisateurJWT']
 
   App\Noodle\Controleur\ControleurCreneau:
     class: App\Noodle\Controleur\ControleurCreneau
-    arguments: ['@service_container', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\DisponibiliteService']
+    arguments: ['@service_container', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\DisponibiliteService', '@App\Noodle\Lib\ConnexionUtilisateurSession']
 
   App\Noodle\Controleur\ControleurSondage:
     class: App\Noodle\Controleur\ControleurSondage
-    arguments: ['@service_container', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\DisponibiliteService', '@App\Noodle\Service\InvitationService']
+    arguments: ['@service_container', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Service\CreneauService', '@App\Noodle\Service\DisponibiliteService', '@App\Noodle\Service\InvitationService', '@App\Noodle\Lib\ConnexionUtilisateurSession']
 
   App\Noodle\Controleur\ControleurBase:
     class: App\Noodle\Controleur\ControleurBase
@@ -86,12 +86,19 @@ services:
   # ControleursAPI
   App\Noodle\Controleur\ControleurSondageAPI:
     class: App\Noodle\Controleur\ControleurSondageAPI
-    arguments: [ '@service_container', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService']
+    arguments: [ '@service_container', '@App\Noodle\Service\SondageService', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Lib\ConnexionUtilisateurJWT']
 
   App\Noodle\Controleur\ControleurCreneauAPI:
     class: App\Noodle\Controleur\ControleurCreneauAPI
-    arguments: [ '@service_container', '@App\Noodle\Service\CreneauService' ]
+    arguments: [ '@service_container', '@App\Noodle\Service\CreneauService', '@App\Noodle\Lib\ConnexionUtilisateurJWT']
 
   App\Noodle\Controleur\ControleurUtilisateurAPI:
     class: App\Noodle\Controleur\ControleurUtilisateurAPI
-    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService']
+    arguments: ['@service_container', '@App\Noodle\Service\UtilisateurService', '@App\Noodle\Lib\ConnexionUtilisateurJWT']
+
+  # ConnexionUtilisateur
+  App\Noodle\Lib\ConnexionUtilisateurSession:
+    class: App\Noodle\Lib\ConnexionUtilisateurSession
+
+  App\Noodle\Lib\ConnexionUtilisateurJWT:
+    class: App\Noodle\Lib\ConnexionUtilisateurJWT

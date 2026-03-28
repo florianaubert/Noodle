@@ -244,24 +244,19 @@ class UtilisateurServiceTest extends TestCase
     public function testConnecterParametresNull(): void {
         $this->expectException(ServiceException::class);
         $this->expectExceptionMessage("Login ou mot de passe manquant !");
-        $this->service->connecter(null, "Password1!");
+        $this->service->authentifier(null, "Password1!");
     }
 
     public function testConnecterMauvaisMDP(): void {
         $this->utilisateurRepositoryMock->method("recupererParClePrimaire")->willReturn(new Utilisateur("login", null, null, null, MotDePasse::hacher("Password1!")));
         $this->expectException(ServiceException::class);
         $this->expectExceptionMessage("Identifiants incorrects.");
-        $this->service->connecter("login", "MauvaisMotDePasse1!");
+        $this->service->authentifier("login", "MauvaisMotDePasse1!");
     }
 
     public function testConnecterValide(): void {
         $this->utilisateurRepositoryMock->method("recupererParClePrimaire")->willReturn(new Utilisateur("login", null, null, null, MotDePasse::hacher("Password1!")));
-        $this->service->connecter("login", "Password1!");
-        $this->assertTrue(true);
-    }
-
-    public function testDeconnecter(): void {
-        $this->service->deconnecter();
+        $this->service->authentifier("login", "Password1!");
         $this->assertTrue(true);
     }
 

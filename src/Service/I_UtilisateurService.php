@@ -38,7 +38,6 @@ interface I_UtilisateurService
      */
     public function creerUtilisateur(?string $login, ?string $prenom, ?string $nom, ?string $mdp, ?string $mdp2, ?string $email): void;
 
-    public function deconnecter(): void;
 
     /**
      * @param string|null $login
@@ -46,7 +45,7 @@ interface I_UtilisateurService
      * @return void
      * @throws ServiceException
      */
-    public function connecter(?string $login, ?string $mdp): void;
+    public function authentifier(?string $login, ?string $mdp): Utilisateur;
 
     /**
      * @param string|null $loginUtilisateur

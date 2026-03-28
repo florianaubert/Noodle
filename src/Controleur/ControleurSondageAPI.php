@@ -2,7 +2,8 @@
 
 namespace App\Noodle\Controleur;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurInterface;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Service\Exception\ServiceException;
 use App\Noodle\Service\I_SondageService;
 use App\Noodle\Service\I_UtilisateurService;
@@ -17,7 +18,8 @@ class ControleurSondageAPI extends ControleurGenerique
     public function __construct (
         ContainerInterface $container,
         private I_SondageService $sondageService,
-        private I_UtilisateurService $utilisateurService
+        private I_UtilisateurService $utilisateurService,
+        private readonly ConnexionUtilisateurInterface $connexionUtilisateur
     )
     {
         parent::__construct($container);
@@ -27,10 +29,10 @@ class ControleurSondageAPI extends ControleurGenerique
     public function supprimer($idSondage): Response
     {
         try {
-            if(!ConnexionUtilisateur::estConnecte()) {
+            if(!$this->connexionUtilisateur->estConnecte()) {
                 return new JsonResponse(['error' => 'Il faut être connecté pour supprimer une publication!'], Response::HTTP_UNAUTHORIZED);
             }
-            $idUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $idUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
             $this->sondageService->supprimerSondage($idSondage, $idUtilisateurConnecte);
             return new JsonResponse('', Response::HTTP_NO_CONTENT);
         } catch (ServiceException $exception) {
@@ -41,12 +43,12 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}/membres/{login}/presence', name:'changerPresenceObligatoireAPI', methods:["PUT"])]
     public function changerPresenceObligatoire($idSondage, $login): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
         try {
 
-            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"], ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->changerPresenceRequise($login, $idSondage, $_REQUEST["presenceRequise"], $this->connexionUtilisateur->getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
         }
@@ -56,13 +58,13 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}/membres/{login}/droits', name:'changerDroitsAdministrationAPI', methods:["PUT"])]
     public function changerDroitsAdministration($idSondage, $login): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
         try {
 
             $this->sondageService->changerDroitsAdministration($login, $idSondage,
-                $_REQUEST['estAdministrateur'] ?? null, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+                $_REQUEST['estAdministrateur'] ?? null, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
         }
@@ -72,7 +74,7 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}/utilisateurs-non-inscrits', name: 'utilisateursNonInscritsAPI', methods: ["GET"])]
     public function utilisateursNonInscritsAPI($idSondage, Request $request): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
         try {
@@ -102,7 +104,7 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}/membres', name: 'ajouterMembreAPI', methods: ["POST"])]
     public function ajouterMembreAPI($idSondage, Request $request): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
         try {
@@ -110,7 +112,7 @@ class ControleurSondageAPI extends ControleurGenerique
             $objet = json_decode($content);
             $login = $objet->login ?? null;
 
-            $this->sondageService->ajouterMembre($idSondage, $login, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->ajouterMembre($idSondage, $login, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
             $utilisateur = $this->utilisateurService->recupererUtilisateurExistantParLogin($login);
 
             $utilisateurDonnees = [
@@ -133,10 +135,10 @@ class ControleurSondageAPI extends ControleurGenerique
     public function supprimerMembreAPI($idSondage, $login): Response
     {
         try {
-            if(!ConnexionUtilisateur::estConnecte()) {
+            if(!$this->connexionUtilisateur->estConnecte()) {
                 return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
             }
-            $this->sondageService->supprimerMembre($login, $idSondage, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->sondageService->supprimerMembre($login, $idSondage, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
             return new JsonResponse('', Response::HTTP_NO_CONTENT);
         } catch (ServiceException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], $exception->getCode());
@@ -146,11 +148,11 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}', name: 'mettreAJourSondageAPI', methods: ["PATCH"])]
     public function mettreAJour($idSondage, Request $request): Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
         try {
-            $loginConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+            $loginConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
             $content = $request->getContent();
             $objet = json_decode($content);
             $titre = $objet->titre ?? null;
@@ -179,10 +181,10 @@ class ControleurSondageAPI extends ControleurGenerique
     #[Route(path: '/api/sondages/{idSondage}', name: 'reinitialiserSondageAPI', methods: ["PUT"])]
     public function reinitialiserSondage($idSondage) : Response
     {
-        if (!ConnexionUtilisateur::estConnecte()) {
+        if (!$this->connexionUtilisateur->estConnecte()) {
             return new JsonResponse(['error' => 'Il faut être connecté pour effectuer cette action.'], Response::HTTP_UNAUTHORIZED);
         }
-        $loginUtilisateurConnecte = ConnexionUtilisateur::getLoginUtilisateurConnecte();
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
         try{
             $this->sondageService->reinitialiserSondage($idSondage, $loginUtilisateurConnecte);
             $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);

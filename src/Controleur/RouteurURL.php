@@ -4,7 +4,7 @@ namespace App\Noodle\Controleur;
 
 use App\Noodle\Configuration\ConfigurationBaseDeDonnees;
 use App\Noodle\Lib\AttributeRouteControllerLoader;
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Lib\MessageFlash;
 use Exception;
 use Symfony\Component\Config\FileLocator;
@@ -48,7 +48,7 @@ class RouteurURL
 
         $twig->addFunction(new TwigFunction("route", $generateurUrl->generate(...)));
         $twig->addFunction(new TwigFunction("asset", $assistantUrl->getAbsoluteUrl(...)));
-        $twig->addGlobal('idUtilisateur', ConnexionUtilisateur::getLoginUtilisateurConnecte());
+        $twig->addGlobal('connexionUtilisateur', $conteneur->get(ConnexionUtilisateurSession::class));
         $twig->addGlobal('messagesFlash', new MessageFlash());
 
         $controleurGenerique = $conteneur->get('App\Noodle\Controleur\ControleurBase');
