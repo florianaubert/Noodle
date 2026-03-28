@@ -57,16 +57,6 @@ class ControleurSondage extends ControleurGenerique
                 $disponibilitesParCreneau[$dateFormatee][] = $dispo;
             }
 
-            $meilleurCreneau = null;
-            $maxDispos = -1;
-            foreach ($creneaux as $creneau) {
-                $dateFormatee = $creneau->getDateEtHoraire()->format('Y-m-d H:i:s');
-                $disposCreneau = $disponibilitesParCreneau[$dateFormatee] ?? [];
-                if ((!$meilleurCreneau && !empty($disposCreneau)) || ($meilleurCreneau && (count($disposCreneau) > $maxDispos))) {
-                    $meilleurCreneau = $creneau;
-                    $maxDispos = count($disposCreneau);
-                }
-            }
 
             $invitations = $this->invitationService->recuperInvitationsOuVideParSondage($idSondage);
             $nombreDispos = [];
@@ -102,7 +92,6 @@ class ControleurSondage extends ControleurGenerique
             "invitations" => $invitations,
             "utilisateursInvites" => $utilisateursInvites,
             "nombreDispos" => $nombreDispos,
-            "meilleurCreneau" => $meilleurCreneau,
             "disponibilitesParCreneau" => $disponibilitesParCreneau,
             "estAdministrateurConnecte" => $this->sondageService->estAdministrateur($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
             "estInviteConnecte" => $this->sondageService->estInvite($sondage, ConnexionUtilisateur::getLoginUtilisateurConnecte()),
