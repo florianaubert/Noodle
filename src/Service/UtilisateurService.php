@@ -195,6 +195,37 @@ class UtilisateurService implements I_UtilisateurService
         return $utilisateur;
     }
 
+    public function existeUtilisateurLogin(?string $loginUtilisateur): bool
+    {
+        $utilisateur = $this->recupererUtilisateurOuNullParLogin($loginUtilisateur);
+        return $utilisateur != null;
+    }
+
+    public function recupererUtilisateurOuNullParEmail(?string $emailUtilisateur): ?Utilisateur
+    {
+        return $this->utilisateurRepository->recupererParEmail($emailUtilisateur);
+    }
+
+    /**
+     * @param string|null $emailUtilisateur
+     * @return Utilisateur
+     * @throws NotFoundException
+     */
+    public function recupererUtilisateurExistantParEmail(?string $emailUtilisateur): Utilisateur
+    {
+        $utilisateur = $this->recupererUtilisateurOuNullParEmail($emailUtilisateur);
+        if (is_null($utilisateur)) {
+            throw new NotFoundException("Utilisateur introuvable");
+        }
+        return $utilisateur;
+    }
+
+    public function existeUtilisateurEmail(?string $emailUtilisateur): bool
+    {
+        $utilisateur = $this->recupererUtilisateurOuNullParEmail($emailUtilisateur);
+        return $utilisateur != null;
+    }
+
     public function recupererUtilisateursOrdonnesPrenomNom() : array {
         return $this->utilisateurRepository->recupererUtilisateursOrdonnesPrenomNom();
     }

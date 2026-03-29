@@ -30,7 +30,8 @@
                                 <label class="label is-size-4" for="email">Email</label>
                                 <div class="control has-icons-left">
                                     <input id="email" name="email" class="input is-large" type="email"
-                                           placeholder="rlebreton@yopmail.com" maxlength="255" value="{{ utilisateur.email }}" required>
+                                           placeholder="rlebreton@yopmail.com" maxlength="255" value="{{ utilisateur.email }}"
+                                           data-ancien-email="{{ utilisateur.email }}" required>
                                     <span class="icon is-small is-left"><ion-icon name="mail"></ion-icon></span>
                                 </div>
                             </div>
@@ -81,7 +82,7 @@
                     </div>
 
                     <div class="buttons is-centered">
-                        <button class="button has-background-black is-size-4">
+                        <button id="miseAJour" class="button has-background-black is-size-4">
                             <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                             <span>Sauvegarder</span>
                         </button>
