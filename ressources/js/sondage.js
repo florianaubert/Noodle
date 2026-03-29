@@ -1,6 +1,6 @@
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
 
-function meilleurCreneau() {
+export function meilleurCreneau() {
     const config = document.getElementById("sondage-config");
     if (!config) return;
 

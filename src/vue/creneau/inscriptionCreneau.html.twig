@@ -27,7 +27,8 @@
                         <div class="field">
                             <div class="select is-size-4 is-fullwidth">
                                 <select required id="disponibilite" name="disponibilite">
-                                    <option value="indispo">Indisponible</option>
+                                    <option value="" disabled {{ not typeDispo ? 'selected' : '' }}>-- Choisissez --</option>
+                                    <option value="indispo" {{ typeDispo == 'indispo' ? 'selected' : '' }}>Indisponible</option>
                                     <option value="dispo" {{ typeDispo == 'dispo' ? 'selected' : '' }}>Disponible</option>
                                     <option value="dispoMaisPasTop" {{ typeDispo == 'dispoMaisPasTop' ? 'selected' : '' }}
                                     >Disponible si nécessaire</option>

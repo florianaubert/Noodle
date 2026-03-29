@@ -23,7 +23,7 @@ services:
     class: App\Noodle\Configuration\ConfigurationBaseDeDonneesIUT
     arguments: ['%iut_mysql_host%', '%iut_mysql_port%', '%iut_mysql_database%', '%iut_mysql_user%', '%iut_mysql_password%']
 
-  App\Noodle\Configuration\I_ConfigurationBaseDeDonnees: '@App\Noodle\Configuration\ConfigurationBaseDeDonneesLocale'
+  App\Noodle\Configuration\I_ConfigurationBaseDeDonnees: '@App\Noodle\Configuration\ConfigurationBaseDeDonneesIUT'
 
   App\Noodle\Modele\Repository\ConnexionBaseDeDonnees:
     class: App\Noodle\Modele\Repository\ConnexionBaseDeDonnees

@@ -1,5 +1,5 @@
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
-import { compteurs, escapeHtml, highlightMeilleurCreneau } from "./sondage.js";
+import { compteurs, escapeHtml, meilleurCreneau } from "./sondage.js";
 
 function templateCreneau(creneau, idSondage, dureeMinutes, dateEtHoraireCreneau) {
     let dateDebut = new Date(creneau.dateEtHoraire);
