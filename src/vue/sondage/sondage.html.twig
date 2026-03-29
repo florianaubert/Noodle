@@ -79,13 +79,13 @@
                                     <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                                     <span>Valider Modification(s)</span>
                                 </button>
-                                <a class="button is-warning" data-id-sondage="{{ sondage.id }}">
+                                <button class="button is-warning" data-id-sondage="{{ sondage.id }}">
                                     <span class="icon is-left"><ion-icon name="refresh"></ion-icon></span>
                                     <span>Réinitialiser</span>
                                 </button>
                                 {% endif %}
                                 {% if sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte) %}
-                                <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
+                                <button class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
                                     <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                                     <span>Supprimer</span>
                                 </button>
