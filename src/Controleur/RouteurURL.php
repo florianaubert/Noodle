@@ -2,7 +2,7 @@
 
 namespace App\Noodle\Controleur;
 
-use App\Noodle\Configuration\ConfigurationBaseDeDonnees;
+use App\Noodle\Configuration\I_ConfigurationBaseDeDonnees;
 use App\Noodle\Lib\AttributeRouteControllerLoader;
 use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Lib\MessageFlash;
@@ -10,6 +10,7 @@ use Exception;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\Dotenv\Dotenv;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,12 +27,29 @@ use Twig\TwigFunction;
 
 class RouteurURL
 {
-    public static function traiterRequete(Request $requete) : Response {
-        $conteneur = new ContainerBuilder();
-        $conteneur->setParameter('project_root', __DIR__.'/../..');
-        $conteneur->register(ConfigurationBaseDeDonnees::class);
+    public static function traiterRequete(Request $requete): Response
+    {
+        $dotenv = new Dotenv();
+        $dotenv->load(__DIR__ . '/../../.env');
 
-        $loader = new YamlFileLoader($conteneur, new FileLocator(__DIR__."/../Configuration"));
+        $conteneur = new ContainerBuilder();
+        $conteneur->setParameter('project_root', __DIR__ . '/../..');
+
+        $conteneur->setParameter('mysql_host', $_ENV['MYSQL_HOST'] ?? '');
+        $conteneur->setParameter('mysql_port', $_ENV['MYSQL_PORT'] ?? '');
+        $conteneur->setParameter('mysql_database', $_ENV['MYSQL_DATABASE'] ?? '');
+        $conteneur->setParameter('mysql_user', $_ENV['MYSQL_ROOT'] ?? '');
+        $conteneur->setParameter('mysql_password', $_ENV['MYSQL_ROOT_PASSWORD'] ?? '');
+
+        $conteneur->setParameter('iut_mysql_host', $_ENV['IUT_MYSQL_HOST'] ?? '');
+        $conteneur->setParameter('iut_mysql_port', $_ENV['IUT_MYSQL_PORT'] ?? '');
+        $conteneur->setParameter('iut_mysql_database', $_ENV['IUT_MYSQL_DATABASE'] ?? '');
+        $conteneur->setParameter('iut_mysql_user', $_ENV['IUT_MYSQL_USER'] ?? '');
+        $conteneur->setParameter('iut_mysql_password', $_ENV['IUT_MYSQL_PASSWORD'] ?? '');
+
+        $conteneur->register(I_ConfigurationBaseDeDonnees::class);
+
+        $loader = new YamlFileLoader($conteneur, new FileLocator(__DIR__ . "/../Configuration"));
         $loader->load("conteneur.yaml");
 
         $fileLocator = new FileLocator(__DIR__);
@@ -42,9 +60,9 @@ class RouteurURL
         $generateurUrl = new UrlGenerator($routes, $contexteRequete);
         $assistantUrl = new UrlHelper(new RequestStack(), $contexteRequete);
 
-        $conteneur->set(UrlGenerator::class, $generateurUrl);
+        $conteneur->set(UrlGenerator::class , $generateurUrl);
 
-        $twig=$conteneur->get('Twig\Environment');
+        $twig = $conteneur->get('Twig\Environment');
 
         $twig->addFunction(new TwigFunction("route", $generateurUrl->generate(...)));
         $twig->addFunction(new TwigFunction("asset", $assistantUrl->getAbsoluteUrl(...)));
@@ -70,12 +88,15 @@ class RouteurURL
             $arguments = $resolveurDArguments->getArguments($requete, $controleur);
 
             $reponse = $controleur(...$arguments);
-        } catch (ResourceNotFoundException $exception) {
+        }
+        catch (ResourceNotFoundException $exception) {
             $reponse = $controleurGenerique->afficherErreur($exception->getMessage(), 404);
-        } catch (MethodNotAllowedException $exception) {
+        }
+        catch (MethodNotAllowedException $exception) {
             $reponse = $controleurGenerique->afficherErreur($exception->getMessage(), 405);
-        } catch (Exception $exception) {
-            $reponse = $controleurGenerique->afficherErreur($exception->getMessage()) ;
+        }
+        catch (Exception $exception) {
+            $reponse = $controleurGenerique->afficherErreur($exception->getMessage());
         }
         return $reponse;
     }
