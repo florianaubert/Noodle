@@ -1,4 +1,5 @@
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
+import { highlightMeilleurCreneau } from "./sondage.js";
 
 function templateCreneau(creneau, idSondage, dureeMinutes) {
     let dateDebut = new Date(creneau.dateEtHoraire);
@@ -11,7 +12,11 @@ function templateCreneau(creneau, idSondage, dureeMinutes) {
     let heureDebut = dateDebut.toLocaleTimeString('fr-FR', optionsHeure);
     let heureFin = dateFin.toLocaleTimeString('fr-FR', optionsHeure);
 
-    return `<div class="box media">
+    return `<div class="box media creneau-item"
+             data-nb-dispos="0"
+             data-date="${dateFr}"
+             data-heure="${heureDebut}"
+             data-date-iso="${dateDebut.toISOString().slice(0, 10)}">
         <div class="media-content">
             <div class="has-text-left is-size-5">
                 <span class="icon is-left"><ion-icon name="calendar"></ion-icon></span>
@@ -62,6 +67,7 @@ async function creerCreneau(event) {
     listeCreneau.insertAdjacentHTML('beforeend', templateCreneau(creneau, idSondage, dureeMinutes));
     let compteur = document.querySelector("#liste-creneaux").closest(".column").querySelector(".is-size-4 strong");
     compteur.textContent = "Créneaux (" + listeCreneau.querySelectorAll(".box.media").length + ")";
+    meilleurCreneau();
 }
 
 let formCreneau = document.getElementById("form-creer-creneau");
