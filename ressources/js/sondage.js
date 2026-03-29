@@ -1,5 +1,98 @@
 import { applyAndRegister, reactive, startReactiveDom } from "./reactive.js";
 
+function meilleurCreneau() {
+    const config = document.getElementById("sondage-config");
+    if (!config) return;
+
+    const minimum          = parseInt(config.dataset.minimum);
+    const organiserAuPlusTot = config.dataset.organiserAuPlusTot === "1";
+    const eviterWeekend    = config.dataset.eviterWeekend === "1";
+    const presenceRequise = new Set();
+    document.querySelectorAll(".liste-membres .box.media[data-presence-requise='1']").forEach(box => {
+        presenceRequise.add(box.dataset.login);
+    });
+    const tousLesCreneaux = [];
+    document.querySelectorAll(".creneau-item").forEach(el => {
+        const date = new Date(el.dataset.dateIso + "T" + el.dataset.heure + ":00");
+        const membresDispo = [];
+        el.querySelectorAll(".liste-membre-item").forEach(span => {
+            membresDispo.push({
+                login: span.dataset.login,
+                type:  span.dataset.type
+            });
+        });
+
+        tousLesCreneaux.push({ el, date, membresDispo });
+    });
+    tousLesCreneaux.forEach(c => {
+        c.el.classList.remove("has-text-dark", "has-background-warning-light");
+    });
+    const texteEl = document.getElementById("meilleur-creneau-texte");
+
+    // Contrainte dure 1 : au moins "minimum" participants
+    let candidats = tousLesCreneaux.filter(c => c.membresDispo.length >= minimum);
+
+    if (candidats.length === 0) {
+        texteEl.textContent = `Aucun créneau n'a au moins ${minimum} participant(s).`;
+        return;
+    }
+
+    // Contrainte dure 2 : tous les membres à présence requise doivent être disponibles
+    candidats = candidats.filter(c => {
+        const loginsDispos = new Set(c.membresDispo.map(m => m.login));
+        for (const loginRequis of presenceRequise) {
+            if (!loginsDispos.has(loginRequis)) {
+                return false;
+            }
+        }
+        return true;
+    });
+    if (candidats.length === 0) {
+        texteEl.textContent = "Aucun créneau n'inclut tous les membres dont la présence est requise.";
+        return;
+    }
+
+    // Contrainte souple 1 : éviter les week-ends
+    if (eviterWeekend) {
+        const sansWeekend = candidats.filter(c => {
+            const jour = c.date.getDay();
+            return jour !== 0 && jour !== 6;
+        });
+        if (sansWeekend.length > 0) {
+            candidats = sansWeekend;
+        }
+    }
+
+    // Contrainte souple 2 : organiser au plus tôt
+    if (organiserAuPlusTot) {
+        const dateLaPlusTot = Math.min(...candidats.map(c => c.date.getTime()));
+        candidats = candidats.filter(c => c.date.getTime() === dateLaPlusTot);
+    }
+
+    // Contrainte souple 3 : maximum de participants
+    const maxParticipants = Math.max(...candidats.map(c => c.membresDispo.length));
+    candidats = candidats.filter(c => c.membresDispo.length === maxParticipants);
+
+    // Contrainte souple 4 : minimiser les "disponible si nécessaire"
+    const minSiNecessaire = Math.min(...candidats.map(c =>
+        c.membresDispo.filter(m => m.type !== "dispo").length
+    ));
+    candidats = candidats.filter(c =>
+        c.membresDispo.filter(m => m.type !== "dispo").length === minSiNecessaire
+    );
+
+    // Affichages
+    candidats.forEach(c => {
+        c.el.classList.add("has-text-dark", "has-background-warning-light");
+    });
+    texteEl.textContent = "Créneau(x) possible(s) :\n";
+    candidats.forEach(c => {
+        texteEl.textContent +=
+            ` - ${c.el.dataset.date} à ${c.el.dataset.heure} (${maxParticipants} participant(s))\n`;
+    });
+}
+meilleurCreneau();
+
 let sondageReactive = reactive({
     titre: "",
     dureeMinutesEvenement: 0,
@@ -246,6 +339,14 @@ function modifierSondage(e, button) {
             return response.json();
         })
         .then(sondage => {
+            const config = document.getElementById("sondage-config");
+            if (config) {
+                config.dataset.minimum = minimumParticipants;
+                config.dataset.organiserAuPlusTot = organiserAuPlusTot;
+                config.dataset.eviterWeekend = eviterWeekEnd;
+            }
+            meilleurCreneau();
+
             let flashContainer = document.getElementById("flashes-container");
             let notification = document.createElement("div");
             notification.className = "notification is-success is-light flash";

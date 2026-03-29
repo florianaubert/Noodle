@@ -3,6 +3,12 @@
 {% block title %}Détail Sondage{% endblock %}
 
 {% block content %}
+    {# Données de configuration du sondage, lues par l'algorithme JS #}
+    <div id="sondage-config"
+         data-minimum="{{ sondage.minimumParticipants }}"
+         data-organiser-au-plus-tot="{{ sondage.organiserAuPlusTot ? 1 : 0 }}"
+         data-eviter-weekend="{{ sondage.eviterWeekend ? 1 : 0 }}"
+         style="display:none;"></div>
     <div class="hero-body pt-0 mt-5 is-align-items-stretch">
         <div class="container box has-background-black-ter">
             <div class="columns is-centered">
@@ -61,13 +67,9 @@
                                 </span>
                                 {% endif %}
                             </div>
-                            {% if meilleurCreneau %}
-                            <div>
+                            <div id="meilleur-creneau-info">
                                 <span class="icon"><ion-icon name="calendar"></ion-icon></span>
-                                <span>Meilleur créneau :
-                                    {{ meilleurCreneau.dateEtHoraire|date('d/m/Y') }} à
-                                    {{ meilleurCreneau.dateEtHoraire|date('H:i') }}
-                                </span>
+                                <span id="meilleur-creneau-texte"></span>
                             </div>
                             {% endif %}
                             {% if connexionUtilisateur.loginUtilisateurConnecte and estInviteConnecte %}
@@ -135,7 +137,11 @@
                                         {% endfor %}
 
                                         {% set dateFin = dateDebut|date_modify("+" ~ sondage.dureeMinutesEvenement ~ " minutes") %}
-                                    <div class="box media {{ meilleurCreneau and (creneau.dateEtHoraire|date('Y-m-d H:i') == meilleurCreneau.dateEtHoraire|date('Y-m-d H:i')) ? 'has-text-dark has-background-warning-light' }}">
+                                    <div class="box media creneau-item"
+                                         data-nb-dispos="{{ disposCreneau|length }}"
+                                         data-date="{{ creneau.dateEtHoraire|date('d/m/Y') }}"
+                                         data-heure="{{ creneau.dateEtHoraire|date('H:i') }}"
+                                         data-date-iso="{{ creneau.dateEtHoraire|date('Y-m-d') }}">
                                         <div class="media-content">
                                             {% if dateDebut|date('Y-m-d') == dateFin|date('Y-m-d') %}
                                             <div class="has-text-left is-size-5">
@@ -168,7 +174,9 @@
                                                 <span>Personne n'est disponible sur ce créneau!</span>
                                                 {% endif %}
                                                 {% for disponibilite in disposCreneau %}
-                                                <span class="liste-membre-item {{ disponibilite.type == 'dispo' ? 'has-background-success' : 'has-background-warning' }}">
+                                                <span class="liste-membre-item {{ disponibilite.type == 'dispo' ? 'has-background-success' : 'has-background-warning' }}"
+                                                      data-login="{{ disponibilite.utilisateur.login }}"
+                                                      data-type="{{ disponibilite.type }}">
                                                     {{ disponibilite.utilisateur.prenom|first ~ disponibilite.utilisateur.nom|first }}
                                                 </span>
                                                 {% endfor %}
@@ -218,7 +226,9 @@
                                     <div class="mt-5 has-background-black-ter is-overflow-y-auto scrollable-list pr-3 liste-membres">
                                         {% for invitation in invitations %}
                                         {% set utilisateurInvite = invitation.utilisateur %}
-                                        <div class="box media">
+                                        <div class="box media"
+                                             data-login="{{ utilisateurInvite.login }}"
+                                             data-presence-requise="{{ invitation.presenceRequise ? 1 : 0 }}">
                                             <div class="media-content">
                                                 <div class="is-size-4 is-wrapped">
                                                     <span><strong>
