@@ -2,7 +2,6 @@
 
 namespace App\Noodle\Modele\Repository;
 
-use App\Noodle\Configuration\ConfigurationBaseDeDonnees;
 use App\Noodle\Configuration\I_ConfigurationBaseDeDonnees;
 use PDO;
 
