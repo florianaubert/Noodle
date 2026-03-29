@@ -6,21 +6,20 @@
     <title>{% block title %}Noodle{% endblock %}</title>
     <link rel="stylesheet" href="{{ asset('../ressources/css/bulma.min.css') }}">
     <link rel="stylesheet" href="{{ asset('../ressources/css/styles.css') }}">
-    <script type="text/javascript" src="{{ asset('../ressources/js/bulma.js') }}" defer></script>
-    <script type="module" src="{{ asset("../ressources/js/sondage.js") }}" defer></script>
-    <script type="module" src="{{ asset("../ressources/js/creneau.js") }}" defer></script>
-    <script type="module" src="{{ asset("../ressources/js/utilisateur.js") }}" defer></script>
+    <script src="{{ asset('../ressources/js/bulma.js') }}" defer></script>
+    <script type="module" src="{{ asset("../ressources/js/sondage.js") }}"></script>
+    <script type="module" src="{{ asset("../ressources/js/creneau.js") }}"></script>
 </head>
 <body>
-<script type="text/javascript">
+<script>
     let siteBase = "{{ asset('.') }}";
     let apiBase = siteBase+"/api/"
     let pagePersoBase = siteBase+"/utilisateurs/";
     let imgBase = "{{  asset("../ressources/img") }}";
 </script>
-<section class="hero is-fullheight">
+<main class="hero is-fullheight">
     <div class="hero-head pb-0 mb-0">
-        <nav class="navbar is-black has-background-black is-size-4" role="navigation" aria-label="main navigation">
+        <nav class="navbar is-black has-background-black is-size-4" aria-label="main navigation">
             <div class="container">
                 <div class="navbar-brand is-active">
                     <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false" data-target="navSite">
@@ -84,7 +83,7 @@
             <p><strong>Copyright Noodle</strong></p>
         </div>
     </div>
-</section>
+</main>
 <script type="module" src="https://cdn.jsdelivr.net/npm/ionicons@latest/dist/ionicons/ionicons.esm.js"></script>
 <script nomodule src="https://cdn.jsdelivr.net/npm/ionicons@latest/dist/ionicons/ionicons.js"></script>
 </body>
