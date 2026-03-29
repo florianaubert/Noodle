@@ -3,6 +3,7 @@
 namespace App\Noodle\Service;
 
 use App\Noodle\Modele\DataObject\Utilisateur;
+use App\Noodle\Service\Exception\NotFoundException;
 use App\Noodle\Service\Exception\ServiceException;
 
 interface I_UtilisateurService
@@ -61,4 +62,17 @@ interface I_UtilisateurService
     public function mettreAJour(?string $loginUtilisateur, ?string $prenom, ?string $nom, ?string $email, ?string $mdpActuel, ?string $mdp, ?string $mdp2): void;
 
     public function recupererUtilisateursNonInscritsPourSondage(int $idSondage, string $recherche): array;
+
+    public function recupererUtilisateurOuNullParEmail(?string $emailUtilisateur): ?Utilisateur;
+
+    /**
+     * @param string|null $emailUtilisateur
+     * @return Utilisateur
+     * @throws ServiceException
+     */
+    public function recupererUtilisateurExistantParEmail(?string $emailUtilisateur): Utilisateur;
+
+    public function existeUtilisateurEmail(?string $emailUtilisateur): bool;
+
+    public function existeUtilisateurLogin(?string $loginUtilisateur): bool;
 }

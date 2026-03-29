@@ -41,4 +41,18 @@ class ControleurCreneauAPI extends ControleurGenerique
         }
     }
 
+
+    #[Route(path: 'api/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}', name:'supprimerCreneauAPI', methods:["DELETE"])]
+    public function supprimerCreneau($idSondage, $dateEtHoraireCreneau): Response
+    {
+        if(!ConnexionUtilisateur::estConnecte()) {
+            return new JsonResponse(['error' => 'Il faut être connecté pour poster une publication!'], Response::HTTP_UNAUTHORIZED);
+        }
+        try {
+            $this->creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            return new JsonResponse('', Response::HTTP_NO_CONTENT);
+        } catch (ServiceException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
+        }
+    }
 }

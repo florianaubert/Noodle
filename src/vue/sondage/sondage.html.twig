@@ -79,18 +79,18 @@
                                     <span class="icon is-left"><ion-icon name="pencil"></ion-icon></span>
                                     <span>Valider Modification(s)</span>
                                 </button>
-                                <a class="button is-warning" data-id-sondage="{{ sondage.id }}">
+                                <button class="button is-warning" data-id-sondage="{{ sondage.id }}">
                                    {# href="{{ route('reinitialiserSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="refresh"></ion-icon></span>
                                     <span>Réinitialiser</span>
-                                </a>
+                                </button>
                                 {% endif %}
                                 {% if sondage.estProprietaire(connexionUtilisateur.loginUtilisateurConnecte) %}
-                                <a class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
+                                <button class="button is-danger delete-sondage" data-id-sondage="{{ sondage.id }}">
                                    {# href="{{ route('supprimerSondage', {'idSondage': sondage.id}) }}"> #}
                                     <span class="icon is-left"><ion-icon name="trash"></ion-icon></span>
                                     <span>Supprimer</span>
-                                </a>
+                                </button>
                                 {% else %}
                                 <a class="button is-danger"
                                    href="{{ route('quitterSondage', {'idSondage': sondage.id}) }}">
@@ -104,7 +104,7 @@
                         <div class="columns mt-2">
                             <div class="column is-half">
                                 <div class="has-text-centered">
-                                    <p class="is-size-4"><strong>Créneaux ({{ creneaux|length }})</strong></p>
+                                    <p class="is-size-4"><strong data-textfun="compteursHTML.nombreCreneaux()">Créneaux ({{ creneaux|length }})</strong></p>
                                     {% if connexionUtilisateur.loginUtilisateurConnecte and estAdministrateurConnecte %}
                                         <form id="form-creer-creneau" data-id-sondage="{{ sondage.id }}"
                                               data-duree-minutes="{{ sondage.dureeMinutesEvenement }}"
@@ -191,8 +191,10 @@
                                                             name="{{ estDispoPourConnecte ? 'settings' : 'person-add' }}"></ion-icon></span>
                                                 </a>
                                                 {% if estAdministrateurConnecte %}
-                                                <a class="delete"
-                                                   href="{{ route('supprimerCreneau', {'idSondage': sondage.id, 'dateEtHoraireCreneau': creneau.dateEtHoraire|date('Y-m-d H:i')}) }}"></a>
+                                                <button class="delete delete-creneau" data-id-sondage="{{ sondage.id }}"
+                                                   data-date-et-horaire-creneau="{{ creneau.dateEtHoraire|date('Y-m-d H:i') }}">
+                                                   {# href="{{ route('supprimerCreneau', {'idSondage': sondage.id, 'dateEtHoraireCreneau': creneau.dateEtHoraire|date('Y-m-d H:i')}) }}"> #}
+                                                </button>
                                                 {% endif %}
                                                 {% endif %}
                                             </div>

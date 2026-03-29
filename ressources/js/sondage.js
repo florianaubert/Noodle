@@ -99,7 +99,7 @@ let sondageReactive = reactive({
     minimumParticipants: 0
 }, "sondageHTML");
 
-let compteurs = reactive({
+export let compteurs = reactive({
     nombre: 0,
     nombreSondages() {
         this.nombre;
@@ -108,6 +108,10 @@ let compteurs = reactive({
     nombreMembres() {
         this.nombre;
         return "Membres (" + document.querySelectorAll('.liste-membres .box.media').length + ")";
+    },
+    nombreCreneaux() {
+        this.nombre;
+        return "Créneaux (" + document.querySelectorAll("#liste-creneaux .box.media").length + ")";
     }
 }, "compteursHTML");
 
@@ -144,8 +148,9 @@ function reinitialiserSondage(button) {
                     span.classList.add("has-text-primary");
                     labelPresence.textContent = "Présence optionnelle";
                 }
+                compteurs.nombre++;
             } else {
-                console.error("Erreur lors de la suppression");
+                console.error("Erreur lors de la réinitialisation");
             }
         });
 }
@@ -364,7 +369,7 @@ function modifierSondage(e, button) {
         });
 }
 
-function escapeHtml(text) {
+export function escapeHtml(text) {
     // https://stackoverflow.com/questions/1787322/what-is-the-htmlspecialchars-equivalent-in-javascript
     return text
         .replace(/&/g, "&amp;")
