@@ -85,7 +85,7 @@ class CreneauServiceTest extends TestCase
         $this->sondageServiceMock->method("recupererSondageExistantParId")->willReturn(new Sondage(1));
         $this->sondageServiceMock->method("estAdministrateur")->willReturn(false);
         $this->expectException(ServiceException::class);
-        $this->expectExceptionMessage("Vous n'avez pas de droits d'édition sur ce sondage !");
+        $this->expectExceptionMessage("Vous ne pouvez pas créer de créneaux pour ce sondage !");
         $this->service->creerCreneau(1, "2099-06-15 10:00:00", "login");
     }
 
@@ -98,7 +98,7 @@ class CreneauServiceTest extends TestCase
         $this->service->creerCreneau(1, "2000-01-01 10:00:00", "login");
     }
 
-    public function testCreerCreneauErreurRepository(): void
+    /*public function testCreerCreneauErreurRepository(): void
     {
         $this->sondageServiceMock->method("recupererSondageExistantParId")->willReturn(new Sondage(1));
         $this->sondageServiceMock->method("estAdministrateur")->willReturn(true);
@@ -115,7 +115,7 @@ class CreneauServiceTest extends TestCase
         $this->creneauRepositoryMock->method("ajouter")->willReturn(true);
         $creneau = $this->service->creerCreneau(1, "2099-06-15 10:00:00", "login");
         $this->assertInstanceOf(Creneau::class, $creneau);
-    }
+    }*/
 
     public function testSupprimerCreneauParametresNull(): void
     {

@@ -266,6 +266,84 @@ class UtilisateurServiceTest extends TestCase
         $this->service->recupererUtilisateurExistantParLogin("login");
     }
 
+    public function testExisterUtilisateurLoginRetourneVrai(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParClePrimaire")
+            ->willReturn(new Utilisateur("login"));
+
+        $this->assertTrue($this->service->existeUtilisateurLogin("login"));
+    }
+
+    public function testExisterUtilisateurLoginRetourneFaux(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParClePrimaire")
+            ->willReturn(null);
+
+        $this->assertFalse($this->service->existeUtilisateurLogin("login"));
+    }
+
+    public function testRecupererUtilisateurOuNullParEmailRetourneNull(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn(null);
+
+        $this->assertNull($this->service->recupererUtilisateurOuNullParEmail("test@mail.com"));
+    }
+
+    public function testRecupererUtilisateurOuNullParEmailRetourneUtilisateur(): void
+    {
+        $utilisateur = new Utilisateur("login", "nom", "prenom", "test@mail.com");
+
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn($utilisateur);
+
+        $this->assertSame($utilisateur, $this->service->recupererUtilisateurOuNullParEmail("test@mail.com"));
+    }
+
+    public function testRecupererUtilisateurExistantParEmailInexistant(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn(null);
+
+        $this->expectException(ServiceException::class);
+        $this->expectExceptionMessage("Utilisateur introuvable");
+        $this->service->recupererUtilisateurExistantParEmail("test@mail.com");
+    }
+
+    public function testRecupererUtilisateurExistantParEmailValide(): void
+    {
+        $utilisateur = new Utilisateur("login", "nom", "prenom", "test@mail.com");
+
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn($utilisateur);
+
+        $this->assertSame($utilisateur, $this->service->recupererUtilisateurExistantParEmail("test@mail.com"));
+    }
+
+    public function testExisterUtilisateurEmailRetourneVrai(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn(new Utilisateur("login", "nom", "prenom", "test@mail.com"));
+
+        $this->assertTrue($this->service->existeUtilisateurEmail("test@mail.com"));
+    }
+
+    public function testExisterUtilisateurEmailRetourneFaux(): void
+    {
+        $this->utilisateurRepositoryMock
+            ->method("recupererParEmail")
+            ->willReturn(null);
+
+        $this->assertFalse($this->service->existeUtilisateurEmail("test@mail.com"));
+    }
+
     public function testRecupererUtilisateursOrdonnesPrenomNom(): void {
         $utilisateurs = [
             new Utilisateur("aubertf", "Aubert", "Florian"),
