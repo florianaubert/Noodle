@@ -1,29 +1,10 @@
 <?php
 
-use App\Noodle\Controleur\ControleurGenerique;
-use App\Noodle\Lib\Psr4AutoloaderClass;
 
-require_once __DIR__ . '/../src/Lib/Psr4AutoloaderClass.php';
+use Symfony\Component\HttpFoundation\Request;
 
-$chargeurDeClasse = new Psr4AutoloaderClass(false);
-$chargeurDeClasse->register();
-$chargeurDeClasse->addNamespace('App\Noodle', __DIR__ . '/../src');
+require_once __DIR__ . '/../vendor/autoload.php';
 
-$action = $_REQUEST['action'] ?? 'accueil';
-
-$controleur = "base";
-if (isset($_REQUEST['controleur']))
-    $controleur = $_REQUEST['controleur'];
-
-$nomDeClasseControleur = 'App\Noodle\Controleur\Controleur' . ucfirst($controleur);
-
-if (class_exists($nomDeClasseControleur)) {
-    $controleur = new $nomDeClasseControleur();
-    if (in_array($action, get_class_methods($nomDeClasseControleur))) {
-        $nomDeClasseControleur::$action();
-    } else {
-        ControleurGenerique::afficherErreur("Action inexistante");
-    }
-} else {
-    ControleurGenerique::afficherErreur("Contrôleur inconnu");
-}
+// App\Noodle\Controleur\RouteurQueryString::traiterRequete();
+$reponse = App\Noodle\Controleur\RouteurURL::traiterRequete($requete = Request::createFromGlobals());
+$reponse->send();

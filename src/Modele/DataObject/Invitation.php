@@ -2,24 +2,42 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Invitation
+use JsonSerializable;
+
+class Invitation extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
-        private Utilisateur $invite,
-        private ?bool       $estAdministrateur = null,
-        private ?bool       $presenceRequise = null
+        private ?Utilisateur $utilisateur = null,
+        private ?Sondage     $sondage = null,
+        private ?bool        $estAdministrateur = null,
+        private ?bool        $presenceRequise = null
     )
     {
     }
 
-    public function getMembre(): Utilisateur
+    public function getUtilisateur(): ?Utilisateur
     {
-        return $this->invite;
+        return $this->utilisateur;
     }
 
-    public function setMembre(Utilisateur $invite): void
+    public function getLoginUtilisateur(): ?string
     {
-        $this->invite = $invite;
+        return $this->utilisateur->getLogin();
+    }
+
+    public function setUtilisateur(?Utilisateur $utilisateur): void
+    {
+        $this->utilisateur = $utilisateur;
+    }
+
+    public function getSondage(): ?Sondage
+    {
+        return $this->sondage;
+    }
+
+    public function setSondage(?Sondage $sondage): void
+    {
+        $this->sondage = $sondage;
     }
 
     public function estAdministrateur(): ?bool
@@ -42,39 +60,32 @@ class Invitation
         $this->presenceRequise = $presenceRequise;
     }
 
-    public static function construireInvitationsDepuisListe(?array $liste)
+    public function jsonSerialize(): array
     {
-        $invitations = [];
-        foreach ($liste as $invitation) {
-            $invitations[] = new Invitation(
-                invite: new Utilisateur(
-                    login: $invitation["loginMembre"],
-                    nom: $invitation["nomMembre"],
-                    prenom: $invitation["prenomMembre"],
-                ),
-                estAdministrateur: $invitation["estAdministrateur"],
-                presenceRequise: $invitation["presenceRequise"]
-            );
-        }
-        return $invitations;
-    }
-
-    /**
-     * @param Invitation[] $invitations
-     * @return string
-     */
-    public static function formatJsonListeInvitations(array $invitations) : string
-    {
-        $invitationsToJson = [];
-        foreach ($invitations as $invitation) {
-            $invitationsToJson[] = [
-                "loginMembre" => $invitation->getMembre()->getLogin(),
-                "nomMembre" => $invitation->getMembre()->getNom(),
-                "prenomMembre" => $invitation->getMembre()->getPrenom(),
-                "estAdministrateur" => $invitation->estAdministrateur() ? 1 : 0,
-                "presenceRequise" => $invitation->presenceRequise() ? 1 : 0,
-            ];
-        };
-        return json_encode($invitationsToJson);
+        return [
+            "utilisateur" => [
+                "login" => $this->getUtilisateur()->getLogin(),
+                "nom" => $this->getUtilisateur()->getNom(),
+                "prenom" => $this->getUtilisateur()->getPrenom(),
+                "email" => $this->getUtilisateur()->getEmail()
+            ],
+            "sondage" => [
+                "id" => $this->getSondage()->getId(),
+                "codeSecret" => $this->getSondage()->getCodeSecret(),
+                "proprietaire" => [
+                    "login" => $this->getSondage()->getProprietaire()->getLogin(),
+                    "nom" => $this->getSondage()->getProprietaire()->getNom(),
+                    "prenom" => $this->getSondage()->getProprietaire()->getPrenom(),
+                    "email" => $this->getSondage()->getProprietaire()->getEmail()
+                ],
+                "titre" => $this->getSondage()->getTitre(),
+                "dureeMinutesEvenement" => $this->getSondage()->getDureeMinutesEvenement(),
+                "minimumParticipants" => $this->getSondage()->getMinimumParticipants(),
+                "organiserAuPlusTot" => $this->getSondage()->organiserAuPlusTot(),
+                "eviterWeekend" => $this->getSondage()->eviterWeekend(),
+            ],
+            "estAdministrateur" => $this->estAdministrateur(),
+            "presenceRequise" => $this->presenceRequise()
+        ];
     }
 }

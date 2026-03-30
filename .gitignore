@@ -1,1 +1,6 @@
-.idea/
+/.idea/
+/vendor/
+/composer.lock
+/reports/
+/.phpunit.cache/
+/.env
