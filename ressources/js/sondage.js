@@ -608,4 +608,38 @@ if (inputMembre) {
     }
 }
 
+let joursFeries = [];
+let anneesChargees = [];
+
+
+async function chargerJoursFeries(annee) {
+    for(let anneeChargee of anneesChargees) {
+        if(anneeChargee === annee) {
+            return;
+        }
+    }
+    anneesChargees[anneesChargees.length] = annee;
+    let response = await fetch("https://date.nager.at/api/v3/PublicHolidays/" + annee + "/FR");
+    let data = await response.json();
+    joursFeries = data.map(jour => jour.date);
+}
+
+let inputDate = document.getElementById("dateEtHoraire");
+if(inputDate) {
+    inputDate.addEventListener("input", function () {
+        let dateChoisie = this.value;
+        if(dateChoisie === null) return;
+        let date = new Date(dateChoisie);
+        let annee = date.getFullYear();
+        chargerJoursFeries(annee);
+        let dateFormatee = dateChoisie.split("T")[0];
+
+        if (joursFeries.includes(dateFormatee)) {
+            this.setCustomValidity("Ce jour est férié");
+        } else {
+            this.setCustomValidity("");
+        }
+    });
+}
+
 startReactiveDom();

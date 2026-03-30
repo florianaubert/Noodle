@@ -58,13 +58,26 @@ class CreneauService implements I_CreneauService
         }
         $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
         if(!$this->sondageService->estAdministrateur($sondage, $loginUtilisateurConnecte)) {
-            throw new ForbiddenException("Vous n'avez pas de droits d'édition sur ce sondage !");
+            throw new ForbiddenException("Vous ne pouvez pas créer de créneaux pour ce sondage !");
         }
         $dateCreneau = new DateTime($dateTime);
         $now = new DateTime();
         if ($dateCreneau < $now) {
             throw new BadRequestException("La date de créneau est déjà passée !");
         }
+
+        $annee = $dateCreneau->format('Y');
+        $url = "https://date.nager.at/api/v3/PublicHolidays/$annee/FR";
+
+        $response = file_get_contents($url);
+        $joursFeries = json_decode($response, true);
+        $datesFeries = array_map(fn($j) => $j['date'], $joursFeries);
+
+        $jour = $dateCreneau->format('Y-m-d');
+        if (in_array($jour, $datesFeries)) {
+            throw new BadRequestException("Il s'agit d'un jour férié !");
+        }
+
         $creneau = new Creneau(
             dateEtHoraire: ($dateCreneau),
             sondage: $sondage,

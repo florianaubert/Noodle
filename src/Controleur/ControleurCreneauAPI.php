@@ -28,7 +28,7 @@ class ControleurCreneauAPI extends ControleurGenerique
     public function creerCreneau($idSondage, Request $request): Response
     {
         if(!$this->connexionUtilisateur->estConnecte()) {
-            return new JsonResponse(['error' => 'Il faut être connecté pour poster une publication!'], Response::HTTP_UNAUTHORIZED);
+            return new JsonResponse(['error' => 'Il faut être connecté pour créer un créneau !'], Response::HTTP_UNAUTHORIZED);
         }
         try {
             $objet = json_decode($request->getContent());
@@ -45,11 +45,11 @@ class ControleurCreneauAPI extends ControleurGenerique
     #[Route(path: 'api/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}', name:'supprimerCreneauAPI', methods:["DELETE"])]
     public function supprimerCreneau($idSondage, $dateEtHoraireCreneau): Response
     {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            return new JsonResponse(['error' => 'Il faut être connecté pour poster une publication!'], Response::HTTP_UNAUTHORIZED);
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return new JsonResponse(['error' => 'Il faut être connecté pour supprimer un créneau !'], Response::HTTP_UNAUTHORIZED);
         }
         try {
-            $this->creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, ConnexionUtilisateur::getLoginUtilisateurConnecte());
+            $this->creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
             return new JsonResponse('', Response::HTTP_NO_CONTENT);
         } catch (ServiceException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getCode());
