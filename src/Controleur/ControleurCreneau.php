@@ -2,190 +2,113 @@
 
 namespace App\Noodle\Controleur;
 
-use App\Noodle\Lib\ConnexionUtilisateur;
+use App\Noodle\Lib\ConnexionUtilisateurInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+
+use App\Noodle\Lib\ConnexionUtilisateurSession;
 use App\Noodle\Lib\MessageFlash;
-use App\Noodle\Modele\DataObject\Creneau;
-use App\Noodle\Modele\DataObject\Disponibilite;
-use App\Noodle\Modele\Repository\CreneauRepository;
-use App\Noodle\Modele\Repository\SondageRepository;
-use App\Noodle\Modele\Repository\UtilisateurRepository;
+use App\Noodle\Service\Exception\ServiceException;
+use App\Noodle\Service\I_CreneauService;
+use App\Noodle\Service\I_SondageService;
+use App\Noodle\Service\I_DisponibiliteService;
 use DateTime;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ControleurCreneau extends ControleurGenerique
 {
-    public static function afficherFormulaireCreationCreneau(): void {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
-        }
-        if(!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("warning", "Identifiant de sondage manquant");
-            self::rediriger("sondage", "afficherListeMesSondage");
-        }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($_REQUEST["idSondage"]);
-        if(!$sondage) {
-            MessageFlash::ajouter("warning", "Sondage inexistant");
-            self::rediriger("sondage", "afficherListeMesSondage");
-        }
-        if(!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage!");
-            self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Ajout d'un créneau",
-            "cheminVueBody" => "creneau/formulaireCreationCreneau.php",
-            "sondage" => $sondage,
-        ]);
+    public function __construct(
+        ContainerInterface                $conteneur,
+        private readonly I_CreneauService $creneauService,
+        private readonly I_SondageService $sondageService,
+        private readonly I_DisponibiliteService $disponibiliteService,
+        private readonly ConnexionUtilisateurInterface $connexionUtilisateur
+    ) {
+        parent::__construct($conteneur);
     }
 
-    public static function creerCreneau(): void {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+    #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'afficherFormulaireCreationCreneau', methods:["GET"])]
+    public function afficherFormulaireCreationCreneau($idSondage): Response {
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        if(!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("warning", "Identifiant de sondage manquant");
-            self::rediriger("sondage", "afficherListeMesSondage");
+        try {
+            $sondage = $this->creneauService->verifierDroitsCreationCreneau($idSondage, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
+            return $this->afficherTwig('creneau/creationCreneau.html.twig', ['sondage' => $sondage]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return $this->rediriger( "accueil");
         }
-        $sondageRepository = new SondageRepository();
-        $sondage = $sondageRepository->recuperer($_REQUEST["idSondage"]);
-        if(!$sondage) {
-            MessageFlash::ajouter("warning", "Sondage inexistant");
-            self::rediriger("sondage", "afficherListeMesSondage");
-        }
-        if(!$sondage->estAdministrateur(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous n'avez pas de droits d'édition sur ce sondage!");
-            self::rediriger("sondage", "afficherListeMesSondage");
-        }
-        if(!self::issetAndNotNull(["dateEtHoraire"])) {
-            MessageFlash::ajouter("danger", "Horaire manquant!");
-            self::rediriger("creneau", "afficherFormulaireCreationCreneau", ["idSondage" => $_REQUEST["idSondage"]]);
-        }
-        $creneauRepository = new CreneauRepository();
-        $creneau = new Creneau(
-            dateEtHoraire: (new DateTime($_REQUEST["dateEtHoraire"])),
-            sondage: $sondage
-        );
-        if(!$creneauRepository->ajouter($creneau)) {
-            MessageFlash::ajouter("danger", "Une erreur innatendue est survenue");
-            self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
-    public static function afficherFormulaireInscriptionCreneau(): void {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+    #[Route(path: '/sondages/{idSondage}/creneaux/nouveau', name:'creerCreneau', methods:["POST"])]
+    public function creerCreneau($idSondage): Response {
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        if(!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("warning", "Identifiant de sondage manquant");
-            self::rediriger("sondage", "afficherListeMesSondage");
+        $loginUtilisateurConnecte = $this->connexionUtilisateur->getLoginUtilisateurConnecte();
+        try {
+            
+            $this->creneauService->creerCreneau($idSondage, $_REQUEST["dateEtHoraire"] ?? null, $loginUtilisateurConnecte);
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return $this->rediriger("afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return $this->rediriger( "accueil");
         }
-        if(!self::issetAndNotNull(["dateEtHoraireCreneau"])) {
-            MessageFlash::ajouter("warning", "Date de créneau manquante!");
-            self::rediriger("base", "accueil");
-        }
-        $creneauRepository = new CreneauRepository();
-        $idSondage = $_REQUEST["idSondage"];
-        $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
-        if(!$creneau) {
-            MessageFlash::ajouter("danger", "Créneau inexistant!");
-            self::rediriger("base", "accueil");
-        }
-        $sondage = $creneau->getSondage();
-        if(!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas vous inscrire à ce créneau!");
-            self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        $disponibilite = $creneau->getDisponibiliteUtilisateur(ConnexionUtilisateur::getLoginUtilisateurConnecte());
-        self::afficherVue('vueGenerale.php', [
-            "pagetitle" => "Inscription à un créneau",
-            "cheminVueBody" => "creneau/formulaireInscriptionCreneau.php",
-            "creneau" => $creneau,
-            "disponibilite" => $disponibilite,
-        ]);
     }
 
-    public static function renseignerDisponibilites() : void {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'afficherFormulaireInscriptionCreneau', methods:["GET"])]
+    public function afficherFormulaireInscriptionCreneau($idSondage, $dateEtHoraireCreneau): Response {
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        if(!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("warning", "Identifiant de sondage manquant");
-            self::rediriger("sondage", "afficherListeMesSondage");
+        try {
+            [$sondage, $creneau] = $this->creneauService->verifierDroitsInscriptionCreneau($idSondage, $dateEtHoraireCreneau, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
+            $disponibilite = $this->disponibiliteService->recuperDisponibilitesOuNullParCle($this->connexionUtilisateur->getLoginUtilisateurConnecte(), $idSondage, new DateTime($dateEtHoraireCreneau));
+            $typeDispo = $disponibilite !== null ? $disponibilite->getType() : null;
+            $dureeMinutes = $sondage->getDureeMinutesEvenement() ?? 0;
+            return $this->afficherTwig('creneau/inscriptionCreneau.html.twig', [
+                "sondage" => $sondage,
+                "creneau" => $creneau,
+                "typeDispo" => $typeDispo,
+                "dateFin" => (new DateTime($dateEtHoraireCreneau))->modify("+{$dureeMinutes} minutes"),
+            ]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return $this->rediriger("accueil");
         }
-        if(!self::issetAndNotNull(["dateEtHoraireCreneau"])) {
-            MessageFlash::ajouter("warning", "Date de créneau manquante!");
-            self::rediriger("base", "accueil");
-        }
-        if(!self::issetAndNotNull(["disponibilite"])) {
-            MessageFlash::ajouter("warning", "Disponibilité manquante!");
-            self::rediriger("base", "accueil");
-        }
-        $creneauRepository = new CreneauRepository();
-        $idSondage = $_REQUEST["idSondage"];
-        $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
-        if(!$creneau) {
-            MessageFlash::ajouter("danger", "Créneau inexistant!");
-            self::rediriger("base", "accueil");
-        }
-        $sondage = $creneau->getSondage();
-        if(!$sondage->estInvite(ConnexionUtilisateur::getLoginUtilisateurConnecte())) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas vous inscrire à ce créneau!");
-            self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
-        }
-        $typeDisponibilite = $_REQUEST["disponibilite"];
-        $disponibilites = $creneau->getDisponibilites();
-        $utiisateur = (new UtilisateurRepository())->recuperer(ConnexionUtilisateur::getLoginUtilisateurConnecte());
-        if($typeDisponibilite == "indispo") {
-            $filteredDisponibilites = array_filter($disponibilites, function ($d) use ($utiisateur) {return $d->getParticipant()->getLogin() !== $utiisateur->getLogin();});
-            $creneau->setDisponibilites($filteredDisponibilites);
-        }
-        else {
-            $disponibilite = $creneau->getDisponibiliteUtilisateur($utiisateur->getLogin());
-            if($disponibilite == null) {
-                $disponibilites[] = new Disponibilite(
-                    participant: $utiisateur,
-                    typeDisponibilite: $typeDisponibilite
-                );
-                $creneau->setDisponibilites($disponibilites);
-            }
-            else {
-                $disponibilite->setTypeDisponibilite($typeDisponibilite);
-            }
-        }
-        $creneauRepository->mettreAJour($creneau);
-        self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
     }
 
-    public static function supprimerCreneau(): void {
-        if(!ConnexionUtilisateur::estConnecte()) {
-            self::rediriger("utilisateur", "afficherFormulaireConnexion");
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/inscription', name:'renseignerDisponibilites', methods:["POST"])]
+    public function renseignerDisponibilites($idSondage, $dateEtHoraireCreneau) : Response {
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        if(!self::issetAndNotNull(["idSondage"])) {
-            MessageFlash::ajouter("warning", "Identifiant de sondage manquant");
-            self::rediriger("sondage", "afficherListeMesSondage");
+        try {
+            
+            $this->creneauService->renseignerDisponibilites($idSondage, $dateEtHoraireCreneau, $_REQUEST["disponibilite"] ?? null, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return $this->rediriger( "accueil");
         }
-        if(!self::issetAndNotNull(["dateEtHoraireCreneau"])) {
-            MessageFlash::ajouter("warning", "Date de créneau manquante!");
-            self::rediriger("base", "accueil");
-        }
-        $creneauRepository = new CreneauRepository();
-        $idSondage = $_REQUEST["idSondage"];
-        $dateEtHoraireCreneau = new DateTime($_REQUEST["dateEtHoraireCreneau"]);
-        $creneau = $creneauRepository->recuperer($idSondage, $dateEtHoraireCreneau);
-        if(!$creneau) {
-            MessageFlash::ajouter("danger", "Créneau inexistant!");
-            self::rediriger("base", "accueil");
-        }
+        return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+    }
 
-        $sondage = $creneau->getSondage();
-        if($creneauRepository->compterNombreCreneauxSondage($sondage->getId()) == 1) {
-            MessageFlash::ajouter("danger", "Vous ne pouvez pas supprimer ce créneau car cela entrainera la supression du sondage!");
-            self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+    #[Route(path: '/sondages/{idSondage}/creneaux/{dateEtHoraireCreneau}/supprimer', name:'supprimerCreneau', methods:["GET"])]
+    public function supprimerCreneau($idSondage, $dateEtHoraireCreneau): Response {
+        if(!$this->connexionUtilisateur->estConnecte()) {
+            return $this->rediriger( "afficherFormulaireConnexion");
         }
-        $creneauRepository->supprimer($idSondage, $dateEtHoraireCreneau);
-        self::rediriger("sondage", "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        try {
+            
+            $this->creneauService->supprimerCreneau($idSondage, $dateEtHoraireCreneau, $this->connexionUtilisateur->getLoginUtilisateurConnecte());
+            $sondage = $this->sondageService->recupererSondageExistantParId($idSondage);
+            return $this->rediriger( "afficherSondage", ["codeSondage" => $sondage->getCodeSecret()]);
+        } catch (ServiceException $e) {
+            MessageFlash::ajouter("error", $e->getMessage());
+            return $this->rediriger( "accueil");
+        }
     }
 }

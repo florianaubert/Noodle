@@ -3,13 +3,13 @@
 namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
+use JsonSerializable;
 
-class Creneau
+class Creneau extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
         private DateTime $dateEtHoraire,
-        private ?Sondage $sondage = null,
-        private ?array $disponibilites = [],
+        private ?Sondage $sondage = null
     )
     {
     }
@@ -34,41 +34,13 @@ class Creneau
         $this->sondage = $sondage;
     }
 
-    /**
-     * @return Disponibilite[]|null
-     */
-    public function getDisponibilites(): ?array
+    public function jsonSerialize(): array
     {
-        return $this->disponibilites;
+        return [
+            "idSondage" => $this->getSondage()->getId(),
+            "dateEtHoraire" => $this->getDateEtHoraire()->format('Y-m-d H:i:s'),
+        ];
     }
-
-    /**
-     * @param Disponibilite[]|null $disponibilites
-     * @return void
-     */
-    public function setDisponibilites(?array $disponibilites): void
-    {
-        $this->disponibilites = $disponibilites;
+    
+    
     }
-    public function estInscrit($login): bool {
-        foreach ($this->disponibilites as $disponibilite) {
-            if ($disponibilite->getParticipant()->getLogin() === $login) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public function getDisponibiliteUtilisateur(string $login): ?Disponibilite {
-        foreach ($this->disponibilites as $disponibilite) {
-            if ($disponibilite->getParticipant()->getLogin() === $login) {
-                return $disponibilite;
-            }
-        }
-        return null;
-    }
-
-    public function estDisponible(string $login): bool {
-        return $this->getDisponibiliteUtilisateur($login) !== null;
-    }
-}

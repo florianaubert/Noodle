@@ -3,11 +3,12 @@
 namespace App\Noodle\Modele\DataObject;
 
 use DateTime;
+use JsonSerializable;
 
-class Sondage
+class Sondage extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
-        private int          $id,
+        private ?int          $id,
         private ?DateTime    $dateCreationSondage = null,
         private ?string      $codeSecret = null,
         private ?Utilisateur $proprietaire = null,
@@ -15,12 +16,10 @@ class Sondage
         private ?int         $dureeMinutesEvenement = null,
         private ?int         $minimumParticipants = null,
         private ?bool        $organiserAuPlusTot = null,
-        private ?bool        $eviterWeekEnd = null,
-        private ?array       $invitations = [],
-        private ?array       $creneaux = [],
+        private ?bool        $eviterWeekend = null
     ){}
 
-    public function getId(): int
+    public function getId(): int|null
     {
         return $this->id;
     }
@@ -29,6 +28,11 @@ class Sondage
     {
         $this->id = $id;
     }
+
+    public function setAttributAutoIncrement(?int $idSondage): void {
+        $this->setId($idSondage);
+    }
+
     public function getDateCreationSondage(): ?DateTime
     {
         return $this->dateCreationSondage;
@@ -99,73 +103,36 @@ class Sondage
         $this->organiserAuPlusTot = $organiserAuPlusTot;
     }
 
-    public function eviterWeekEnd(): ?bool
+    public function eviterWeekend(): ?bool
     {
-        return $this->eviterWeekEnd;
+        return $this->eviterWeekend;
     }
 
-    public function setEviterWeekEnd(?bool $eviterWeekEnd): void
+    public function setEviterWeekend(?bool $eviterWeekEnd): void
     {
-        $this->eviterWeekEnd = $eviterWeekEnd;
+        $this->eviterWeekend = $eviterWeekEnd;
     }
 
-    /**
-     * @return Invitation[]|null
-     */
-    public function getInvitations(): ?array
+    public function estProprietaire(?string $login): bool {
+        return $this->proprietaire && $this->proprietaire->getLogin() === $login;
+    }
+
+    public function jsonSerialize(): array
     {
-        return $this->invitations;
-    }
-
-    /**
-     * @param Invitation[]|null $invitations
-     * @return void
-     */
-    public function setInvitations(?array $invitations): void
-    {
-        $this->invitations = $invitations;
-    }
-
-    /**
-     * @return Creneau[]|null
-     */
-    public function getCreneaux(): ?array
-    {
-        return $this->creneaux;
-    }
-
-    /**
-     * @param Creneau[]|null $creneaux
-     * @return void
-     */
-    public function setCreneaux(?array $creneaux): void
-    {
-        $this->creneaux = $creneaux;
-    }
-
-    public function estProprietaire($login): bool {
-        return $this->proprietaire->getLogin() === $login;
-    }
-
-    public function getInvitationUtilisateur($login): ?Invitation {
-        foreach ($this->invitations as $invitation) {
-            if ($invitation->getMembre()->getLogin() === $login) {
-                return $invitation;
-            }
-        }
-        return null;
-    }
-
-    public function estInvite($login): bool {
-        return $this->getInvitationUtilisateur($login) !== null;
-    }
-
-    public function estAdministrateur($login): bool {
-        $invitation = $this->getInvitationUtilisateur($login);
-        return $invitation !== null && $invitation->estAdministrateur();
-    }
-
-    public function getNombreInvites() : int {
-        return count($this->invitations);
+        return [
+            "id" => $this->getId(),
+            "codeSecret" => $this->getCodeSecret(),
+            "proprietaire" => [
+                "login" => $this->getProprietaire()->getLogin(),
+                "nom" => $this->getProprietaire()->getNom(),
+                "prenom" => $this->getProprietaire()->getPrenom(),
+                "email" => $this->getProprietaire()->getEmail()
+            ],
+            "titre" => $this->getTitre(),
+            "dureeMinutesEvenement" => $this->getDureeMinutesEvenement(),
+            "minimumParticipants" => $this->getMinimumParticipants(),
+            "organiserAuPlusTot" => $this->organiserAuPlusTot(),
+            "eviterWeekend" => $this->eviterWeekend(),
+        ];
     }
 }

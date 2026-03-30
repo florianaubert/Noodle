@@ -2,7 +2,9 @@
 
 namespace App\Noodle\Modele\DataObject;
 
-class Utilisateur
+use JsonSerializable;
+
+class Utilisateur extends AbstractDataObject implements JsonSerializable
 {
     public function __construct(
         private string  $login,
@@ -10,7 +12,6 @@ class Utilisateur
         private ?string $prenom = null,
         private ?string $email = null,
         private ?string $mdpHache = null,
-        private ?string $mdp = null
     )
     {
     }
@@ -60,13 +61,13 @@ class Utilisateur
         $this->mdpHache = $mdpHache;
     }
 
-    public function getMdp(): ?string
+    public function jsonSerialize(): array
     {
-        return $this->mdp;
-    }
-
-    public function setMdp(?string $mdp): void
-    {
-        $this->mdp = $mdp;
+        return [
+            "login" => $this->getLogin(),
+            "nom" => $this->getNom(),
+            "prenom" => $this->getPrenom(),
+            "email" => $this->getEmail()
+        ];
     }
 }
